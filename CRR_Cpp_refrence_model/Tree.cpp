@@ -8,7 +8,7 @@
 
 int main(){
 
-double S=100, K = 100, sigma = 0.2, r = 0.05, T = 1.0; int N = 1000;
+double S=90, K = 100, sigma = 0.2, r = 0.05, T = 1.0; int N = 3;
 double dt = T/N;
 double u = std::exp(sigma * std::sqrt(dt));
 double d = 1/u;
@@ -16,6 +16,9 @@ double p = (std::exp(r * dt) - d) / (u - d);
 double disc = std::exp(-r * dt);
 double pu = p * disc;
 double pd = (1 - p) * disc;
+
+std::cout << std::setprecision(10)
+     << u << ' ' << d << ' ' << pu << ' ' << pd << "\n";
 
 std::vector<double> V(N+1);
 for (int j = 0; j <= N; j++) {
