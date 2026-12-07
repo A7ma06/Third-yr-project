@@ -1,4 +1,4 @@
-# ⚡ FPGA American-Put Repricing Engine
+# ⚡ FPGA American-Put Pricing Engine
 
 **A verified, fixed-point CRR binomial-tree pricer for American put options on a Xilinx Artix-7 FPGA.**
 
