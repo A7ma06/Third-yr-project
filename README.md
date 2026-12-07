@@ -39,7 +39,7 @@ Every result is checked against software models, and timings are compared with s
 
 ---
 
-## 🏗️ System architecture
+## System architecture
 
 ```mermaid
 flowchart TB
@@ -85,7 +85,7 @@ spot-price tick for S·dᴺ. The FPGA only ever multiplies, adds, compares and s
 
 ---
 
-## 🌳 How the CRR tree works
+## How the CRR tree works
 
 The time to expiry is split into N steps. At each step the stock moves **up** (× u) or **down** (× d = 1/u).
 
