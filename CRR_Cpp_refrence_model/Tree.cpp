@@ -6,9 +6,9 @@
 #include <chrono>
 #include <fstream>
 #include <cstdint>
+#include <random>  
 
-__extension__ typedef __int128 int128;  // for 128-bit integer type
-
+__extension__ typedef __int128 int128;
 
 
 // real number -> fixed point with F fractional bits
@@ -21,6 +21,7 @@ int64_t mul(int64_t a, int64_t b, int F) {
 int128 p = (int128)a * b;
     return (int64_t)((p + ((int128)1 << (F - 1))) >> F);
 }
+
 
 double price_fixed(double S, double K, double sigma, double r, double T, int N, int F) {
     double dt = T/N;
@@ -67,12 +68,6 @@ double price_fixed(double S, double K, double sigma, double r, double T, int N, 
 
     return (double)V[0] / std::ldexp(1.0, F);   // back to a real number
 }
-
-
-
-
-
-
 double price(double S, double K, double sigma, double r, double T, int N) {
     double dt = T/N;
     double u = std::exp(sigma * std::sqrt(dt));
@@ -105,43 +100,78 @@ for (int i = N-1 ; i >= 0; i--) {
             }
             return V[0];
 }   
+
+void run_f_sweep() {
+    std::ofstream out("Data/fixed_sweep.csv");
+    out << "N,S,sigma,r,T,F,price_double,price_fixed\n";
+    out << std::setprecision(15);
+
+    int Ns[] = {500, 1000};
+    double Ss[] = {80, 90, 100, 110, 120};
+    double sigmas[] = {0.1, 0.2, 0.3, 0.4};
+    double rs[] = {0.0, 0.05, 0.1};
+    double Ts[] = {0.25, 0.5, 1.0};
+
+    for (int N : Ns)
+    for (double S : Ss)
+    for (double sigma : sigmas)
+    for (double r : rs)
+    for (double T : Ts) {
+        double vd = price(S, 100, sigma, r, T, N);                    // price(), once per case
+        for (int F = 16; F <= 34; F++) {
+            double vf = price_fixed(S, 100, sigma, r, T, N, F);                   // price_fixed() at this F
+            out << N << "," << S << "," << sigma << "," << r << "," << T << "," << F << "," << vd << "," << vf << "\n";                // the 8 columns, same order as the header
+        }
+    }
+    std::cout << "wrote Data/fixed_sweep.csv\n";
+}
+void run_random_check() {
+    std::ofstream out("Data/random_check.csv");
+    if (!out) { std::cout << "ERROR: can't open Data/random_check.csv\n"; return; }
+    out << "case,N,S,sigma,r,T,F,price_double,price_fixed\n";
+    out << std::setprecision(15);
+
+    std::mt19937_64 rng(12345);                            // fixed seed = same cases every run
+    std::uniform_real_distribution<double> dS(80.0, 120.0), dSigma(0.1, 0.4),
+                                           dR(0.0, 0.1), dT(0.25, 1.0);
+    const int N = 500;
+    const int M = 3000;                                    // number of random cases
+    int Fs[] = {24, 25, 26};
+
+    for (int k = 0; k < M; k++) {
+        double S = dS(rng), sigma = dSigma(rng), r = dR(rng), T = dT(rng);
+        double vd = price(S, 100, sigma, r, T, N);                                // double price for this case
+        for (int F : Fs) {
+            double vf = price_fixed(S, 100, sigma, r, T, N, F);                            // fixed-point price at this F
+            out << k << "," << N << "," << S << "," << sigma << "," << r << "," << T << ","
+                << F << "," << vd << "," << vf << "\n";
+        }
+    }
+    std::cout << "wrote Data/random_check.csv\n";
+}
+
 int main() {
-std::cout << std::setprecision(10);
-for (int F : {16, 24, 28, 32, 40})
-std::cout << "F=" << F << "  " << price_fixed(100, 100, 0.2, 0.05, 1.0, 1000, F) << "\n";
-
-  std::cout << std::setprecision(10);
-    std::cout << price(100, 100, 0.2, 0.05, 1.0, 1000) << "\n";   // expect 6.089595283
-    std::cout << price(90, 100, 0.2, 0.05, 1.0, 3) << "\n";       // expect 11.29003881
-    return 0;   // stop here for now, so the sweep doesn't run
-
-     std::ofstream out("data/crr_sweep.csv");
-       out << "N,S,sigma,r,T,price,time_us\n";
-     out << std::setprecision(12);
-     // There is 10 N values, 5 S values, 4 sigma values, 3 r values,
-    // and 3 T values.
-    // So there are 10*5*4*3*3 = 1800 total combinations.
-     int Ns[] = {50, 100, 200, 300, 400, 500, 750, 1000, 1500, 2000};
-     double Ss[] = {80, 90, 100, 110, 120};
-     double sigmas[] = {0.1, 0.2, 0.3, 0.4};
-     double rs[] = {0.0, 0.05, 0.1};
-     double Ts[] = {0.25, 0.5, 1.0};
-     for (int N : Ns)
-     for (double S : Ss)
-     for (double sigma : sigmas)
-     for (double r : rs)
-     for (double T : Ts) {
-        // Basically a stopwatch to time how long the price function
-        //  takes to run.
-         auto t0 = std::chrono::steady_clock::now();
-         double v = price(S, 100, sigma, r, T, N);                                  // call your function
-         auto t1 = std::chrono::steady_clock::now();
-         double us = std::chrono::duration<double, std::micro>(t1 - t0).count();
-         out << N << "," << S << "," << sigma << "," << r << "," << T << "," << v << "," << us << "\n";                              // N,S,sigma,r,T,price,time_us
-     }
-      std::cout << "wrote crr_sweep.csv\n"; 
-      return 0;
-    
+run_f_sweep();
+run_random_check();
+   // int Ns[] = {50, 100, 200, 300, 400, 500, 750, 1000, 1500, 2000};
+   // double Ss[] = {80, 90, 100, 110, 120};
+//     double sigmas[] = {0.1, 0.2, 0.3, 0.4};
+//     double rs[] = {0.0, 0.05, 0.1};
+ //    double Ts[] = {0.25, 0.5, 1.0};
+   //  for (int N : Ns)
+//     for (double S : Ss)
+//     for (double sigma : sigmas)
+ //    for (double r : rs)
+//     for (double T : Ts) {
+//        // Basically a stopwatch to time how long the price function
+ //       //  takes to run.
+//         auto t0 = std::chrono::steady_clock::now();
+ //        double v = price(S, 100, sigma, r, T, N);                                  // call your function
+ //        auto t1 = std::chrono::steady_clock::now();
+   //     double us = std::chrono::duration<double, std::micro>(t1 - t0).count();
+ //        out << N << "," << S << "," << sigma << "," << r << "," << T << "," << v << "," << us << "\n";                              // N,S,sigma,r,T,price,time_us
+ //    }
+return 0;
 }
 
 
