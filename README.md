@@ -42,47 +42,46 @@ Every result is checked against software models, and timings are compared with s
 ## 🏗️ System architecture
 
 ```mermaid
-flowchart LR
-    subgraph HOST["💻 Laptop (C++)"]
-        direction TB
-        H1["Spot-price replay<br/>one option contract"]
-        H2["Compute coefficients<br/>u, u², pu, pd, S·dᴺ"]
-        H3["Quantise to fixed point<br/>q(x) = round(x·2^F)"]
-        H4["Check result vs<br/>bit-accurate C++ model"]
-        H1 --> H2 --> H3
+flowchart TB
+    subgraph HOST["💻 Laptop · C++"]
+        direction LR
+        H1["<b>Once per contract</b><br/>compute u, u², pu, pd<br/>quantise: round(x·2^F)"]
+        H2["<b>Every spot-price tick</b><br/>compute S·dᴺ, quantise<br/>send job + request ID"]
+        H3["<b>On each result</b><br/>price = V₀ / 2^F<br/>check vs bit-accurate model"]
+        H1 --> H2
     end
 
-    subgraph FPGA["🟥 Nexys Video FPGA (SystemVerilog)"]
-        direction TB
-        F1["Ethernet / UDP<br/>RX and TX"]
-        F2["Job controller<br/>request ID · busy · ack"]
-        subgraph ENGINE["CRR engine"]
+    subgraph FPGA["🟥 Nexys Video FPGA · SystemVerilog · planned"]
+        direction LR
+        F1["Ethernet / UDP<br/>RX + TX"]
+        F2["Job controller<br/>request ID · busy · ack<br/>cycle counter"]
+        subgraph ENGINE["CRR engine · lane count set at M1"]
             direction TB
-            E1["Expiry row init<br/>ST ← ST·u², V ← max(K−ST, 0)"]
-            E2["Pipelined node calculator<br/>hold = pu·V[j+1] + pd·V[j]<br/>V = max(hold, K − ST)"]
-            B1[("Row buffer V")]
-            B2[("Row buffer ST")]
-            E1 --> E2
-            E2 <--> B1
-            E2 <--> B2
+            E1["<b>1. Expiry row</b><br/>ST₀ = S·dᴺ<br/>ST ← ST·u² up the row<br/>V = max(K − ST, 0)"]
+            E2["<b>2. Walk back N columns</b><br/>ST ← ST·u<br/>hold = pu·V[j+1] + pd·V[j]<br/>V ← max(hold, K − ST)"]
+            B[("Two row buffers<br/>V: 501 × 33 bit<br/>ST: 501 × 35 bit")]
+            E1 -->|fill| B
+            B <-->|read / write| E2
         end
-        F1 --> F2 --> ENGINE
-        ENGINE -->|"price, request ID,<br/>cycle count"| F2
+        F1 <-->|"job / result"| F2
+        F2 <-->|"start / done, V₀"| ENGINE
     end
 
-    H3 -->|"UDP job"| F1
-    F1 -->|"UDP result"| H4
+    H2 ==>|UDP job| F1
+    F1 ==>|"UDP result: price, ID, cycles"| H3
 
     classDef host fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
     classDef fpga fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
     classDef mem fill:#fef3c7,stroke:#d97706,color:#78350f
-    class H1,H2,H3,H4 host
+    class H1,H2,H3 host
     class F1,F2,E1,E2 fpga
-    class B1,B2 mem
+    class B mem
 ```
 
-The laptop does everything that only happens **once per contract** (exponentials and square roots), so the FPGA only
-ever does multiply, add, compare and shift, all in integers.
+*This is the planned design: the C++ models are built and verified, the RTL is the next stage.*
+
+The laptop does all the exponentials and square roots: once per contract for u, u², pu and pd, and once per
+spot-price tick for S·dᴺ. The FPGA only ever multiplies, adds, compares and shifts, all in integers.
 
 ---
 
