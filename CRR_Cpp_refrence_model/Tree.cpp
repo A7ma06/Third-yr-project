@@ -150,29 +150,36 @@ void run_random_check() {
     std::cout << "wrote Data/random_check.csv\n";
 }
 
-int main() {
-run_f_sweep();
-run_random_check();
-   // int Ns[] = {50, 100, 200, 300, 400, 500, 750, 1000, 1500, 2000};
-   // double Ss[] = {80, 90, 100, 110, 120};
-//     double sigmas[] = {0.1, 0.2, 0.3, 0.4};
-//     double rs[] = {0.0, 0.05, 0.1};
- //    double Ts[] = {0.25, 0.5, 1.0};
-   //  for (int N : Ns)
-//     for (double S : Ss)
-//     for (double sigma : sigmas)
- //    for (double r : rs)
-//     for (double T : Ts) {
-//        // Basically a stopwatch to time how long the price function
- //       //  takes to run.
-//         auto t0 = std::chrono::steady_clock::now();
- //        double v = price(S, 100, sigma, r, T, N);                                  // call your function
- //        auto t1 = std::chrono::steady_clock::now();
-   //     double us = std::chrono::duration<double, std::micro>(t1 - t0).count();
- //        out << N << "," << S << "," << sigma << "," << r << "," << T << "," << v << "," << us << "\n";                              // N,S,sigma,r,T,price,time_us
- //    }
-return 0;
+void run_n_sweep() {
+    // Double model vs N on the 180-case grid, timed (compare with Data/refs.csv in plotsweep.py).
+    std::ofstream out("Data/crr_sweep.csv");
+    if (!out) { std::cout << "ERROR: can't open Data/crr_sweep.csv\n"; return; }
+    out << "N,S,sigma,r,T,price,time_us\n";
+    out << std::setprecision(12);
+    // 10 N values x 5 S x 4 sigma x 3 r x 3 T = 1800 prices
+    int Ns[] = {50, 100, 200, 300, 400, 500, 750, 1000, 1500, 2000};
+    double Ss[] = {80, 90, 100, 110, 120};
+    double sigmas[] = {0.1, 0.2, 0.3, 0.4};
+    double rs[] = {0.0, 0.05, 0.1};
+    double Ts[] = {0.25, 0.5, 1.0};
+    for (int N : Ns)
+    for (double S : Ss)
+    for (double sigma : sigmas)
+    for (double r : rs)
+    for (double T : Ts) {
+        // Basically a stopwatch to time how long the price function takes to run.
+        auto t0 = std::chrono::steady_clock::now();
+        double v = price(S, 100, sigma, r, T, N);
+        auto t1 = std::chrono::steady_clock::now();
+        double us = std::chrono::duration<double, std::micro>(t1 - t0).count();
+        out << N << "," << S << "," << sigma << "," << r << "," << T << "," << v << "," << us << "\n";
+    }
+    std::cout << "wrote Data/crr_sweep.csv\n";
 }
 
-
-
+int main() {
+    run_n_sweep();        // Data/crr_sweep.csv     -> plotsweep.py
+    run_f_sweep();        // Data/fixed_sweep.csv   -> fsweep_plot.py
+    run_random_check();   // Data/random_check.csv  -> fsweep_plot.py
+    return 0;
+}

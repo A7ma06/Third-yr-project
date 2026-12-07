@@ -5,17 +5,18 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import NullFormatter
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
+os.makedirs("Results", exist_ok=True)
 
 # Settings
 K = 100
 TARGET = 1e-4 * K      # Proposal Accuracy Target
-BUDGET = 0.8 * TARGET  # Share of the target given to tree error (rest kept for fixed point)
+BUDGET = TARGET - 1e-5 * K   # Tree share of the target: 1e-4·K total minus 1e-5·K reserved for fixed point (proposal)
 
 # Data
 # Reads the data and combines them into a table 
 
-ref = pd.read_csv("refs.csv")
-crr = pd.read_csv("crr_sweep.csv")
+ref = pd.read_csv("Data/refs.csv")
+crr = pd.read_csv("Data/crr_sweep.csv")
 df = crr.merge(ref, on=["S", "sigma", "r", "T"])
 df["err"] = (df["price"] - df["ref"]).abs()
 n_cases = len(ref)
@@ -42,7 +43,7 @@ worst_rows = df.loc[g["err"].idxmax(), ["N", "S", "sigma", "r", "T", "err"]].set
 summary["worst_case"] = worst_rows.apply(
     lambda c: f"S={c.S:g}, sigma={c.sigma:g}, r={c.r:g}, T={c['T']:g}", axis=1)
 summary["passes"] = summary["worst_err"] <= BUDGET
-summary.to_csv("n_sweep_summary.csv")
+summary.to_csv("Results/n_sweep_summary.csv")
 
 Ns = summary.index.values
 ok = summary[summary["passes"]]
@@ -100,7 +101,7 @@ ax1.loglog(Ns, c / Ns, color=MUTED, lw=1, ls=(0, (1, 2)), label="1/N slope")
 ax1.axhline(TARGET, color=CORAL, lw=1.6, ls="--")
 ax1.axhline(BUDGET, color=CORAL, lw=1, ls=":")
 ax1.text(Ns[-1], TARGET * 1.06, "target 10⁻⁴·K", color=CORAL, ha="right", va="bottom", fontsize=9.5)
-ax1.text(Ns[-1], BUDGET * 0.94, "tree budget (80%)", color=CORAL, ha="right", va="top", fontsize=9.5)
+ax1.text(Ns[-1], BUDGET * 0.94, "tree budget (90%)", color=CORAL, ha="right", va="top", fontsize=9.5)
 mark_choice(ax1)
 ax1.set(title="A  ·  Pricing error falls as 1/N", xlabel="tree steps N", ylabel="|CRR − QuantLib|")
 ax1.legend(loc="lower left", fontsize=9)
@@ -156,6 +157,6 @@ ax4.set(title=f"D  ·  Where the error lives at N = {nshow}", xlabel="spot S (K 
 for ax in (ax1, ax2, ax3):
     ax.xaxis.set_minor_formatter(NullFormatter())
 
-plt.savefig("n_sweep.png", dpi=200)
-plt.savefig("n_sweep.pdf")
+plt.savefig("Results/n_sweep.png", dpi=200)
+plt.savefig("Results/n_sweep.pdf")
 print("saved n_sweep.png, n_sweep.pdf and n_sweep_summary.csv")

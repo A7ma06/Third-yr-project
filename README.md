@@ -13,7 +13,7 @@ Supervisor: Dr Robert Killey
 
 ---
 
-## 🎯 What this project does
+## What this project does
 
 When a stock price moves, every option written on it has to be **repriced**. American options can be
 exercised early, which rules out a closed-form formula, so they are priced numerically, here with a
@@ -87,43 +87,63 @@ spot-price tick for S·dᴺ. The FPGA only ever multiplies, adds, compares and s
 
 ## How the CRR tree works
 
-The time to expiry is split into N steps. At each step the stock moves **up** (× u) or **down** (× d = 1/u).
+The time to expiry is split into N steps. At each step the stock moves **up** (× u) or **down** (× d = 1/u):
+
+$$u = e^{\sigma\sqrt{\Delta t}},\quad d = \frac{1}{u},\quad p = \frac{e^{r\Delta t} - d}{u - d},\quad p_u = e^{-r\Delta t}\,p,\quad p_d = e^{-r\Delta t}\,(1-p)$$
 
 1. **Last day:** the put is worth its payoff, `V = max(K − S, 0)`.
 2. **Every earlier node:** compare two choices and keep the larger:
-   - **hold:** `pu · V(up) + pd · V(down)`, the discounted average of the two nodes one step later
-   - **exercise:** `K − S` at this node
+   - **hold:** `pu · V(up) + pd · V(down)`, the discounted value of waiting one more step
+   - **exercise:** `max(K − S, 0)` at this node
 3. The single value left at the start is the **price**.
 
-A two-step example (K = 100, up × 1.1, down × 0.9, weights 0.6/0.4, no discounting). Each node shows
-**stock price → put value**:
+**Worked example** (the hand-checked case): S = 90, K = 100, σ = 0.2, r = 0.05, T = 1, **N = 3**,
+so u = 1.1224, d = 0.8909, pu = 0.5348, pd = 0.4487. Each node shows **stock price → put value**:
 
 ```mermaid
 flowchart LR
-    A["S = 100<br/><b>V = 4.24</b><br/>hold"] --> B["S = 110<br/>V = 0.4<br/>hold"]
-    A --> C["S = 90<br/>V = 10<br/><b>exercise early</b>"]
-    B --> D["S = 121<br/>V = 0"]
-    B --> E["S = 99<br/>V = 1"]
-    C --> E
-    C --> F["S = 81<br/>V = 19"]
+    A0["S = 90.00<br/><b>V = 11.29</b><br/>hold"]
+    B1["S = 101.02<br/>V = 4.49<br/>hold"]
+    B0["S = 80.19<br/>V = 19.81<br/><b>exercise</b>"]
+    C2["S = 113.38<br/>V = 0<br/>hold"]
+    C1["S = 90.00<br/>V = 10.00<br/><b>exercise</b>"]
+    C0["S = 71.44<br/>V = 28.56<br/><b>exercise</b>"]
+    D3["S = 127.26<br/>V = 0"]
+    D2["S = 101.02<br/>V = 0"]
+    D1["S = 80.19<br/>V = 19.81"]
+    D0["S = 63.65<br/>V = 36.35"]
+
+    A0 --> B1
+    A0 --> B0
+    B1 --> C2
+    B1 --> C1
+    B0 --> C1
+    B0 --> C0
+    C2 --> D3
+    C2 --> D2
+    C1 --> D2
+    C1 --> D1
+    C0 --> D1
+    C0 --> D0
 
     classDef hold fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     classDef ex fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
     classDef leaf fill:#f3f4f6,stroke:#6b7280,color:#111827
-    class A,B hold
-    class C ex
-    class D,E,F leaf
+    class A0,B1,C2 hold
+    class B0,C1,C0 ex
+    class D3,D2,D1,D0 leaf
 ```
 
-At S = 90, exercising now (worth 10) beats waiting (worth 8.2). That early-exercise check is what makes the
-option *American*, and it's why every node needs the `max`.
+At the red nodes, exercising now beats waiting (e.g. at S = 90 in step 2: exercise 10.00 vs hold 8.89); that
+early-exercise check is what makes the option *American*. Today's node is in the money too (exercise is worth 10.00),
+but holding is worth more, so the price is **11.29**: exactly what the C++ model returns (`11.29003881`).
 
 In hardware, the tree is never stored whole: two row buffers (`V` and `ST`) hold one column, which is updated
 in place as the engine walks back towards today.
 
 ---
 
-## ✅ Verification strategy
+## Verification strategy
 
 Each layer is checked against the one above it, so a mismatch always points to exactly one cause:
 
@@ -150,7 +170,7 @@ flowchart TB
 
 ---
 
-## 📊 Results so far
+## Results so far
 
 ### 1. Choosing the tree size N
 
@@ -166,7 +186,7 @@ The double-precision tree against QuantLib on **180 cases** covering the full in
 | 1000 | 0.0040 | ✅ (but needs 4 more bits, 4× the work) |
 
 The error falls as 1/N and the work grows as N², so **N = 500** is the smallest tree that meets the target.
-*(The timings in panel B are from an unoptimised build and will be rerun with `-O2`.)*
+*(Timings in panel B: single-core C++, `g++ -O2`, median over the 180 cases.)*
 
 ### 2. Choosing the fixed-point width F
 
@@ -191,8 +211,16 @@ almost randomly from case to case. **F = 26** passes everything with a 3× margi
 | Stock price `ST` (capped at 256) | 9 | 26 | **35 bits** |
 | Coefficients `U`, `U²`, `PU`, `PD` | 1 | 26 | **27 bits** |
 
-Capping the stock price at 256 changes no result (a stock above the strike can only grow, so its exercise value
-stays 0) but saves about 17 bits per number.
+Capping the stored stock price at 256 changes no result: during the backward pass each stored `ST` entry is only
+ever multiplied by u > 1, so once an entry passes 256 it stays above K = 100 and its exercise value stays 0.
+The cap saves about 17 bits per number.
+
+**Notes for the RTL**
+- **Three multipliers per node (per lane):** `ST × U` for the stock-price update, plus `PU × V[j+1]` and `PD × V[j]`
+  for hold. At F = 26 each is wider than one DSP48E1 input (25 × 18), so each multiply uses several DSP slices.
+- **Unsigned payoff:** with unsigned words, `K − ST` wraps to a huge value when ST > K. The RTL must compare first,
+  `(K > ST) ? K − ST : 0`, matching the C++ model's `max(K − ST, 0)`.
+- **Product width:** the largest product (`ST × U`) is about 61 bits before rounding.
 
 **End to end:** at N = 500 and F = 26, the worst total error against QuantLib is **0.0079**, inside the **0.01** target.
 
@@ -200,7 +228,7 @@ Full method, tables and decisions: [`RESULTS.md`](CRR_Cpp_refrence_model/RESULTS
 
 ---
 
-## 🗓️ Milestones
+## Milestones
 
 ```mermaid
 gantt
@@ -252,7 +280,7 @@ gantt
 - [x] Hand-worked tree check
 - [x] QuantLib reference prices, 180 cases, grid-refined until stable
 - [x] Tree size chosen: **N = 500**
-- [x] Model rewritten in hardware form (no `pow`, one multiply per node)
+- [x] Model rewritten in hardware form (no `pow`: each stock price is updated with one multiply)
 - [x] Bit-accurate fixed-point model, verified against the double model
 - [x] Fraction width chosen: **F = 26** (grid sweep + 3,000 random cases)
 - [ ] Pricing-job spec (request/result fields, bit widths, busy/ack rules)
@@ -264,7 +292,7 @@ gantt
 
 ---
 
-## 📁 Repository layout
+## Repository layout
 
 ```
 Third-yr-project/
@@ -279,22 +307,22 @@ Third-yr-project/
     └── Results/            # figures and summary tables
 ```
 
-## ▶️ Reproducing the results
+## Reproducing the results
 
 Requires g++ (C++17, e.g. MSYS2 UCRT64) and Python with `QuantLib`, `pandas` and `matplotlib`.
 
 ```bash
 cd CRR_Cpp_refrence_model
-python refs.py                      # QuantLib references (~3 min)
+python refs.py                      # QuantLib references -> Data/refs.csv (~3 min)
 g++ -O2 -std=c++17 Tree.cpp -o Tree
-./Tree                              # fixed-point sweep + random check
-python plotsweep.py                 # N-sweep figure
-python fsweep_plot.py               # F-sweep figure
+./Tree                              # N sweep, F sweep, random check -> Data/*.csv
+python plotsweep.py                 # N-sweep figure  -> Results/n_sweep.png
+python fsweep_plot.py               # F-sweep figure  -> Results/f_sweep/f_sweep.png
 ```
 
 ---
 
-## 📚 References
+## References
 
 1. J. C. Cox, S. A. Ross and M. Rubinstein, "Option pricing: A simplified approach," *J. Financial Economics*, 7(3), 1979.
 2. A. Tavakkoli and D. B. Thomas, "Low-latency option pricing using systolic binomial trees," *Proc. FPT*, 2014.

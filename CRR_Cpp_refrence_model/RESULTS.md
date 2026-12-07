@@ -35,8 +35,9 @@ sizes, to be agreed with the supervisor.)*
 
 **Figure.** `Results/n_sweep.png` · data: `Data/crr_sweep.csv`, `Results/n_sweep_summary.csv`
 
-**Known issue.** The timings in this sweep came from an unoptimised MSVC debug build. They will be rerun
-with `g++ -O2` before any CPU comparison. The accuracy results are unaffected.
+**Timings.** The first version of this sweep was timed with an unoptimised MSVC debug build. It is now produced by
+`run_n_sweep()` in `Tree.cpp` and timed with a single-core `g++ -O2` build (median over the 180 cases).
+The accuracy results do not depend on the build.
 
 ---
 
@@ -47,9 +48,11 @@ with `g++ -O2` before any CPU comparison. The accuracy results are unaffected.
 - Inside the tree everything is integer (`int64_t`, with 128-bit intermediates for products).
 - Multiplies round to nearest: `(a·b + 2^(F−1)) >> F`.
 - `hold = pu·V[j+1] + pd·V[j]` is summed at full width and rounded once.
-- The stock price is capped at 256. Once above K it can only grow (× u > 1), so its exercise value stays 0;
-  the cap saves about 17 integer bits and does not change any result.
-- Stock prices are updated with one multiply per node (× u² up the expiry row, × u back one step), not `pow`.
+- The stored stock price is capped at 256. During the backward pass each stored `ST` entry is only ever multiplied
+  by u > 1, so once an entry passes 256 it stays above K and its exercise value stays 0. The cap saves about
+  17 integer bits and does not change any result.
+- Each stored stock price is updated with one multiply (× u² up the expiry row, × u back one step), not `pow`.
+  A full backward node evaluates three products: `ST × U`, `PU × V[j+1]` and `PD × V[j]`.
 
 **Verification.** At F = 40 the fixed-point price matches the double model to 1e-9
 (S = K = 100, σ = 0.2, r = 0.05, T = 1, N = 1000: 6.089595282 vs 6.089595283).
@@ -106,8 +109,12 @@ tree error 0.0079, total error 0.0079, within the 0.01 target.
 **Figure.** `Results/f_sweep/f_sweep.png` (panels A–D: grid sweep; E–F: random check) ·
 data: `Data/fixed_sweep.csv`, `Data/random_check.csv`, `Results/f_sweep/*.csv`
 
-**Implications for the architecture (O1.3).** All three widths exceed the Artix-7 DSP48E1 ports (25 × 18 bits signed),
-so each multiply needs several DSP slices. This feeds directly into the 1/2/4-lane estimate.
+**Implications for the architecture (O1.3) and the RTL.**
+- Each lane needs **three multipliers** (`ST × U`, `PU × V[j+1]`, `PD × V[j]`), and all three operand widths exceed the
+  Artix-7 DSP48E1 ports (25 × 18 bits signed), so each multiply needs several DSP slices. This feeds directly into
+  the 1/2/4-lane estimate.
+- **Unsigned payoff:** the C++ model computes `max(K − ST, 0)` in signed 64-bit arithmetic. With unsigned RTL words,
+  `K − ST` wraps to a large positive value when ST > K, so the RTL must compare first: `(K > ST) ? K − ST : 0`.
 
 ---
 
@@ -115,7 +122,7 @@ so each multiply needs several DSP slices. This feeds directly into the 1/2/4-la
 
 ```
 g++ -O2 -std=c++17 Tree.cpp -o Tree
-.\Tree                      # writes Data/fixed_sweep.csv and Data/random_check.csv
+.\Tree                      # writes Data/crr_sweep.csv, Data/fixed_sweep.csv, Data/random_check.csv
 python refs.py              # writes Data/refs.csv (about 3 minutes)
 python plotsweep.py         # N sweep figure
 python fsweep_plot.py       # F sweep figure
