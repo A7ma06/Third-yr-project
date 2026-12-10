@@ -330,4 +330,4 @@ python fsweep_plot.py               # F-sweep figure  -> Results/f_sweep/f_sweep
 4. QuantLib, the free/open-source library for quantitative finance: <https://www.quantlib.org>
 5. Digilent, *Nexys Video FPGA Board Reference Manual*.
 
-<sub>The analysis and plotting scripts were drafted with help from an AI assistant and checked by me; the models, results and decisions are my own work.</sub>
+<sub>The plotting scripts were drafted with help from an AI assistant and checked by me; The models, analysis, results and decisions are my own work.</sub>
