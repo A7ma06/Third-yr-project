@@ -116,16 +116,57 @@ data: `Data/fixed_sweep.csv`, `Data/random_check.csv`, `Results/f_sweep/*.csv`
 - **Unsigned payoff:** the C++ model computes `max(K − ST, 0)` in signed 64-bit arithmetic. With unsigned RTL words,
   `K − ST` wraps to a large positive value when ST > K, so the RTL must compare first: `(K > ST) ? K − ST : 0`.
 
+## 3. Lane estimate (13 Dec 2026, corrected 23 Dec 2026)
+
+> **Correction.** The first version of the systolic model ignored that each column must wait for the previous one, so it
+> gave times that were too low for many PEs (for example 27 µs instead of 43 µs for 50 PEs at 200 MHz). The model
+> now schedules every node in order. The numerical design (N, F, accuracy) is not affected.
+
+**Question (O1.3).** How many parallel processing elements does the FPGA need to beat single-core C++, and do they fit?
+
+**CPU baseline.** `price()` compiled with `g++ -O2`, single core, N = 500: **62 µs** median over the 180 grid cases
+(`Data/crr_sweep.csv`). That is about 0.5 ns per node.
+This is not the fastest the CPU can go: the full 180-case sweep on the same laptop took a median of **24 µs** with
+`g++ -O3 -march=native` in a Linux VM (g++ 11, AVX2 vectorised, three runs), with identical prices. This has to be measured natively and used as the baseline before any speed-up is claimed.
+
+**Model** (`lane_model.py`, first order). About 125,000 node updates per price, plus the expiry row.
+- *A. Column-parallel:* L lanes share one column; each column waits `P_NODE = 12` cycles for the pipeline, so time
+  stops improving above about 32 lanes.
+- *B. Systolic chain:* L processing elements, each one column behind the previous. The columns overlap, but each PE
+  still waits for the previous PE's first two results.
+- **Limit for both:** the root depends on a chain of N columns, so one price takes at least N × `P_NODE` = 6,000 cycles
+  plus the expiry row, about 40 µs at 200 MHz, however many lanes are used.
+- The expiry row is a serial chain, `ST[j] = ST[j−1]·U2`: (N+1) × `P_MUL` = 2,004 cycles whatever L is.
+
+**Synthesis check** (`rtl_probe/`, one 35 × 27 unsigned multiply, 4 pipeline stages, XC7A200T-1, out of context):
+**4 DSP48E1**, setup slack 3.04 ns and pulse-width slack 1.12 ns at a 5 ns clock, so the multiplier alone runs up to
+about 250 MHz. Each PE needs 3 multipliers → 12 DSP48E1 (plus 4 for the expiry row).
+
+| PEs (B) | 100 MHz | 150 MHz | 200 MHz | vs CPU (62 µs) at 200 MHz | DSP48E1 |
+|---|---|---|---|---|---|
+| 1 | 1,273 µs | 849 µs | 637 µs | 0.10× | 16 (2%) |
+| 16 | 113 µs | 75 µs | 57 µs | 1.1× | 196 (26%) |
+| 32 | 87 µs | 58 µs | 43 µs | 1.4× | 388 (52%) |
+| 50 | 85 µs | 57 µs | 43 µs | 1.5× | 604 (82%) |
+| 60 | 85 µs | 57 µs | 43 µs | 1.5× | 724 (98%) |
+
+**Decision.** A systolic chain with the number of PEs `L` as a parameter. At L = 1 it is the proposal's single-lane
+baseline. Above about 32 PEs one price gets no faster, because of the column dependency above. After that, a shorter
+node pipeline helps more than extra PEs, and extra PEs only raise throughput if several prices are interleaved.
+Against the 24 µs AVX2 figure, this design would **not** be faster than the CPU for a single price.
+These figures are core time only; UDP communication is added in M3–M4.
+
 ---
 
 ## Reproducing
 
 ```
 g++ -O2 -std=c++17 Tree.cpp -o Tree
-.\Tree                      # writes Data/crr_sweep.csv, Data/fixed_sweep.csv, Data/random_check.csv
+.\Tree                      # writes Data/crr_sweep.csv, fixed_sweep.csv, random_check.csv, test_vectors.csv, eval_set.csv
 python refs.py              # writes Data/refs.csv (about 3 minutes)
 python plotsweep.py         # N sweep figure
 python fsweep_plot.py       # F sweep figure
+python lane_model.py        # lane estimate figure
 ```
 
 Tools: g++ (MSYS2 UCRT64), Python with QuantLib, pandas and matplotlib.

@@ -1,0 +1,6 @@
+.Xil/
+*.jou
+*.log
+*.dcp
+usage_statistics_webtalk.*
+clockInfo.txt

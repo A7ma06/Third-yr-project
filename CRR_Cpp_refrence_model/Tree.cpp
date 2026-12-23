@@ -23,7 +23,13 @@ int128 p = (int128)a * b;
 }
 
 
-double price_fixed(double S, double K, double sigma, double r, double T, int N, int F) {
+struct Job {            // what the laptop sends (docs/job_spec.md)
+    int N;
+    int64_t S0q, U, U2, PU, PD, Kq;
+};
+
+// Laptop side: real inputs -> quantised job
+Job make_job(double S, double K, double sigma, double r, double T, int N, int F) {
     double dt = T/N;
     double u = std::exp(sigma * std::sqrt(dt));
     double d = 1/u;
@@ -33,41 +39,37 @@ double price_fixed(double S, double K, double sigma, double r, double T, int N, 
     double pd = (1 - p) * disc;
     double S0 = S * std::pow(d, N);
     double u2 = u * u;
+    return Job{N, q(S0, F), q(u, F), q(u2, F), q(pu, F), q(pd, F), q(K, F)};
+}
 
-
-    // ---- convert once to fixed point ----
-    int64_t U   = q(u, F);
-    int64_t U2  = q(u2, F);
-    int64_t PU  = q(pu, F);
-    int64_t PD  = q(pd, F);
-    int64_t S0q = q(S0, F);
-    int64_t Kq  = q(K, F);
-    int64_t CAP = q(256.0, F);                  // stock-price cap
-    int128 half = (int128)1 << (F - 1);     // for rounding hold
-
+// FPGA side: integer-only tree walk, returns V[0] exactly as the engine must
+int64_t engine(const Job& job, int F) {
+    const int N = job.N;
+    int64_t CAP = q(256.0, F);
+    int128 half = (int128)1 << (F - 1);
     std::vector<int64_t> ST(N+1), V(N+1);
-
-    // ---- loop 1: last column ----
-    ST[0] = S0q;
-    V[0]  = std::max<int64_t>(Kq - ST[0], 0);
+    ST[0] = job.S0q;
+    V[0]  = std::max<int64_t>(job.Kq - ST[0], 0);
     for (int j = 1; j <= N; j++) {
-        ST[j] = std::min(mul(ST[j-1], U2, F), CAP);          // ST[j-1] times U2, using mul
-        V[j]  = std::max<int64_t>(Kq - ST[j], 0);                         // put payoff
+        ST[j] = std::min(mul(ST[j-1], job.U2, F), CAP);
+        V[j]  = std::max<int64_t>(job.Kq - ST[j], 0);
     }
-
-    // ---- loop 2: walk back ----
     for (int i = N-1; i >= 0; i--) {
         for (int j = 0; j <= i; j++) {
-            ST[j] = std::min(mul(ST[j], U, F), CAP);      // ST[j] times U, using mul
-            int128 sum = (int128)PU * V[j+1] + (int128)PD * V[j];
-            int64_t hold = (int64_t)((sum + half) >> F);              // round sum back down: add half, shift by F
-            int64_t ex   = std::max<int64_t>(Kq - ST[j], 0);              // exercise value
+            ST[j] = std::min(mul(ST[j], job.U, F), CAP);
+            int128 sum = (int128)job.PU * V[j+1] + (int128)job.PD * V[j];
+            int64_t hold = (int64_t)((sum + half) >> F);
+            int64_t ex   = std::max<int64_t>(job.Kq - ST[j], 0);
             V[j] = std::max(hold, ex);
         }
     }
-
-    return (double)V[0] / std::ldexp(1.0, F);   // back to a real number
+    return V[0];
 }
+
+double price_fixed(double S, double K, double sigma, double r, double T, int N, int F) {
+    return (double)engine(make_job(S, K, sigma, r, T, N, F), F) / std::ldexp(1.0, F);
+}
+
 double price(double S, double K, double sigma, double r, double T, int N) {
     double dt = T/N;
     double u = std::exp(sigma * std::sqrt(dt));
@@ -177,9 +179,41 @@ void run_n_sweep() {
     std::cout << "wrote Data/crr_sweep.csv\n";
 }
 
+void write_vectors(const char* path, uint64_t seed, int M, bool edge_cases) {
+    const int F = 26, N = 500;
+    std::ofstream out(path);
+    if (!out) { std::cout << "ERROR: can't open " << path << "\n"; return; }
+    out << "id,N,S,sigma,r,T,S0q,U,U2,PU,PD,Kq,price_raw,price_fixed,price_double\n";
+    out << std::setprecision(15);
+    int id = 0;
+    auto emit = [&](double S, double sigma, double r, double T, int n) {
+        Job job = make_job(S, 100, sigma, r, T, n, F);
+        int64_t raw = engine(job, F);
+        out << id++ << "," << n << "," << S << "," << sigma << "," << r << "," << T << ","
+            << job.S0q << "," << job.U << "," << job.U2 << "," << job.PU << "," << job.PD << "," << job.Kq << ","
+            << raw << "," << (double)raw / std::ldexp(1.0, F) << "," << price(S, 100, sigma, r, T, n) << "\n";
+    };
+    if (edge_cases) {
+        for (double S : {80.0, 120.0}) for (double sg : {0.1, 0.4})
+        for (double r : {0.0, 0.1}) for (double T : {0.25, 1.0}) emit(S, sg, r, T, N);   // 16 corners
+        emit(90, 0.2, 0.05, 1.0, 3);     // hand-worked tree
+        emit(100, 0.2, 0.05, 1.0, 1);    // smallest tree
+        emit(100, 0.4, 0.0, 1.0, N);     // worst case of the N sweep
+    }
+    std::mt19937_64 rng(seed);
+    std::uniform_real_distribution<double> dS(80.0, 120.0), dSigma(0.1, 0.4), dR(0.0, 0.1), dT(0.25, 1.0);
+    for (int k = 0; k < M; k++) {
+        double S = dS(rng), sigma = dSigma(rng), r = dR(rng), T = dT(rng);
+        emit(S, sigma, r, T, N);
+    }
+    std::cout << "wrote " << path << " (" << id << " cases)\n";
+}
+
 int main() {
     run_n_sweep();        // Data/crr_sweep.csv     -> plotsweep.py
     run_f_sweep();        // Data/fixed_sweep.csv   -> fsweep_plot.py
     run_random_check();   // Data/random_check.csv  -> fsweep_plot.py
+    write_vectors("Data/test_vectors.csv", 1, 1000, true);   // RTL regression set
+    write_vectors("Data/eval_set.csv", 2, 200, false);       // held out for final evaluation
     return 0;
 }

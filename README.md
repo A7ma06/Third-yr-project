@@ -9,7 +9,7 @@ Supervisor: Dr Robert Killey
 ![SystemVerilog](https://img.shields.io/badge/RTL-SystemVerilog-8A2BE2)
 ![Board](https://img.shields.io/badge/board-Nexys%20Video%20(Artix--7%20XC7A200T)-E31B23)
 ![Reference](https://img.shields.io/badge/reference-QuantLib-2E8B57)
-![Status](https://img.shields.io/badge/status-numerical%20design%20frozen-F59E0B)
+![Status](https://img.shields.io/badge/status-M1%20complete-16A34A)
 
 ---
 
@@ -55,7 +55,7 @@ flowchart TB
         direction LR
         F1["Ethernet / UDP<br/>RX + TX"]
         F2["Job controller<br/>request ID · busy · ack<br/>cycle counter"]
-        subgraph ENGINE["CRR engine · lane count set at M1"]
+        subgraph ENGINE["CRR engine · systolic chain of L PEs (L = 1 baseline)"]
             direction TB
             E1["<b>1. Expiry row</b><br/>ST₀ = S·dᴺ<br/>ST ← ST·u² up the row<br/>V = max(K − ST, 0)"]
             E2["<b>2. Walk back N columns</b><br/>ST ← ST·u<br/>hold = pu·V[j+1] + pd·V[j]<br/>V ← max(hold, K − ST)"]
@@ -224,7 +224,33 @@ The cap saves about 17 bits per number.
 
 **End to end:** at N = 500 and F = 26, the worst total error against QuantLib is **0.0079**, inside the **0.01** target.
 
-Full method, tables and decisions: [`RESULTS.md`](CRR_Cpp_refrence_model/RESULTS.md)
+### 4. How many lanes? (architecture estimate)
+
+Optimised single-core C++ prices one option (N = 500) in **62 µs**. One FPGA lane at 100 MHz would take about
+**1,270 µs**, so beating the CPU needs many processing elements (PEs) working in parallel:
+
+![Lane estimate](CRR_Cpp_refrence_model/Results/lanes/lane_model.png)
+
+| PEs (systolic chain) | Core time at 200 MHz | vs 1 CPU core (62 µs) | DSP48E1 used |
+|---|---|---|---|
+| 1 (baseline) | 637 µs | 0.10× | 16 (2%) |
+| 16 | 57 µs | 1.1× | 196 (26%) |
+| 32 | 43 µs | 1.4× | 388 (52%) |
+| 50 | 43 µs | 1.5× | 604 (82%) |
+
+- **More lanes stop helping at about 32.** Each column must wait for the one before it, so a single price takes at least
+  500 × the pipeline depth, whichever way the lanes are arranged.
+- **The CPU can go faster too:** about 24 µs with `-O3 -march=native` (Linux VM, to be confirmed natively), which is
+  faster than this design for a single price. An FPGA win will need a shorter pipeline and several prices interleaved (throughput rather than latency).
+- Synthesis of one 35 × 27 multiply on the XC7A200T-1: **4 DSP48E1**, about 250 MHz ceiling. The full node will set
+  the final clock.
+- **M1 decision:** a systolic chain with the number of PEs as a parameter, verified at L = 1 (the proposal's baseline)
+  first, then scaled to 16–32 PEs.
+
+Model and assumptions: [`lane_model.py`](CRR_Cpp_refrence_model/lane_model.py) ·
+full freeze record: [`docs/M1_freeze.md`](docs/M1_freeze.md)
+
+Full method, tables and decisions: [`RESULTS.md`](CRR_Cpp_refrence_model/RESULTS.md) · interface: [`docs/job_spec.md`](docs/job_spec.md)
 
 ---
 
@@ -241,9 +267,9 @@ gantt
     C++ reference model + hand tree     :done,    a2, 2026-11-09, 2026-11-22
     QuantLib refs + choose N            :done,    a3, 2026-11-16, 2026-11-29
     Fixed-point model + choose F        :done,    a4, 2026-11-23, 2026-12-07
-    Pricing-job spec                    :active,  a5, 2026-12-01, 2026-12-11
-    Lane estimate (1, 2, 4 lanes)       :active,  a6, 2026-12-01, 2026-12-13
-    M1 numerical & architecture freeze  :milestone, m1, 2026-12-06, 0d
+    Pricing-job spec + test vectors     :done,    a5, 2026-12-01, 2026-12-13
+    Lane estimate + multiplier synthesis :done,   a6, 2026-12-01, 2026-12-13
+    M1 numerical & architecture freeze  :milestone, m1, 2026-12-13, 0d
 
     section RTL
     Node arithmetic, init, BRAM control :         b1, 2026-12-07, 2027-01-17
@@ -265,8 +291,8 @@ gantt
 
 | Milestone | Target | Status |
 |---|---|---|
-| **M1** Numerical & architecture freeze | 6 Dec 2026 | 🟡 Numerics frozen (N = 500, F = 26); job spec and lane estimate in progress |
-| **M2** Verified pricing RTL | 17 Jan 2027 | ⬜ Not started |
+| **M1** Numerical & architecture freeze | 6 Dec 2026 | ✅ Done 13 Dec: N = 500, F = 26, job spec, test vectors, systolic PE chain ([freeze note](docs/M1_freeze.md)) |
+| **M2** Verified pricing RTL | 17 Jan 2027 | ⬜ Next: single-PE engine, cocotb tests against `test_vectors.csv` |
 | **M3** Integrated baseline + test plan | 14 Feb 2027 | ⬜ |
 | **M4** Baseline measurements | 28 Feb 2027 | ⬜ |
 | **M5** Reviewed final package | 28 Mar 2027 | ⬜ |
@@ -283,10 +309,11 @@ gantt
 - [x] Model rewritten in hardware form (no `pow`: each stock price is updated with one multiply)
 - [x] Bit-accurate fixed-point model, verified against the double model
 - [x] Fraction width chosen: **F = 26** (grid sweep + 3,000 random cases)
-- [ ] Pricing-job spec (request/result fields, bit widths, busy/ack rules)
-- [ ] 1,000 repeatable test vectors + held-out evaluation set
-- [ ] Lane estimate: cycles, DSPs, BRAM, clock for 1, 2 and 4 lanes
-- [ ] M1 freeze note agreed with supervisor
+- [x] Pricing-job spec: request/result fields, bit widths, busy/ack rules ([`docs/job_spec.md`](docs/job_spec.md))
+- [x] 1,019 repeatable test vectors + 200-case held-out evaluation set
+- [x] Lane estimate: cycles, DSPs, BRAM and clock for 1–60 PEs, plus one-multiplier synthesis
+- [x] M1 freeze note written ([`docs/M1_freeze.md`](docs/M1_freeze.md))
+- [ ] Freeze note signed off by supervisor
 
 </details>
 
@@ -297,11 +324,16 @@ gantt
 ```
 Third-yr-project/
 ├── README.md
+├── docs/
+│   ├── job_spec.md         # laptop <-> FPGA interface (messages, status, behaviour, arithmetic)
+│   └── M1_freeze.md        # frozen numerical + architecture decisions
+├── rtl_probe/              # Vivado synthesis probe: one 35 x 27 multiply
 └── CRR_Cpp_refrence_model/
-    ├── Tree.cpp            # double + bit-accurate fixed-point CRR models, sweeps
+    ├── Tree.cpp            # double + bit-accurate models (make_job / engine), sweeps, test vectors
     ├── refs.py             # QuantLib finite-difference reference prices
     ├── plotsweep.py        # N-sweep analysis and figure
     ├── fsweep_plot.py      # F-sweep + random-check analysis and figure
+    ├── lane_model.py       # lane / processing-element estimate
     ├── RESULTS.md          # results log: method, tables, decisions
     ├── Data/               # raw CSV outputs
     └── Results/            # figures and summary tables
@@ -315,9 +347,10 @@ Requires g++ (C++17, e.g. MSYS2 UCRT64) and Python with `QuantLib`, `pandas` and
 cd CRR_Cpp_refrence_model
 python refs.py                      # QuantLib references -> Data/refs.csv (~3 min)
 g++ -O2 -std=c++17 Tree.cpp -o Tree
-./Tree                              # N sweep, F sweep, random check -> Data/*.csv
+./Tree                              # N sweep, F sweep, random check, test vectors -> Data/*.csv
 python plotsweep.py                 # N-sweep figure  -> Results/n_sweep.png
 python fsweep_plot.py               # F-sweep figure  -> Results/f_sweep/f_sweep.png
+python lane_model.py                # lane estimate   -> Results/lanes/lane_model.png
 ```
 
 ---
