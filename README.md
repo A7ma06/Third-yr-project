@@ -226,22 +226,22 @@ The cap saves about 17 bits per number.
 
 ### 4. How many lanes? (architecture estimate)
 
-Optimised single-core C++ prices one option (N = 500) in **62 µs**. One FPGA lane at 100 MHz would take about
+Optimised single-core C++ (`g++ -O3 -march=native`) prices one option (N = 500) in **25 µs**. One FPGA lane at 100 MHz would take about
 **1,270 µs**, so beating the CPU needs many processing elements (PEs) working in parallel:
 
 ![Lane estimate](CRR_Cpp_refrence_model/Results/lanes/lane_model.png)
 
-| PEs (systolic chain) | Core time at 200 MHz | vs 1 CPU core (62 µs) | DSP48E1 used |
+| PEs (systolic chain) | Core time at 200 MHz | Speed vs 1 CPU core (25 µs) | DSP48E1 used |
 |---|---|---|---|
-| 1 (baseline) | 637 µs | 0.10× | 16 (2%) |
-| 16 | 57 µs | 1.1× | 196 (26%) |
-| 32 | 43 µs | 1.4× | 388 (52%) |
-| 50 | 43 µs | 1.5× | 604 (82%) |
+| 1 (baseline) | 637 µs | 0.04× | 16 (2%) |
+| 16 | 57 µs | 0.45× | 196 (26%) |
+| 32 | 43 µs | 0.59× | 388 (52%) |
+| 50 | 43 µs | 0.60× | 604 (82%) |
 
 - **More lanes stop helping at about 32.** Each column must wait for the one before it, so a single price takes at least
   500 × the pipeline depth, whichever way the lanes are arranged.
-- **The CPU can go faster too:** about 24 µs with `-O3 -march=native` (Linux VM, to be confirmed natively), which is
-  faster than this design for a single price. An FPGA win will need a shorter pipeline and several prices interleaved (throughput rather than latency).
+- **This M1 design would not beat the CPU on a single price.** (An earlier `-O2` build took 62 µs, which made it look as if
+  it would.) An FPGA win needs a shorter pipeline and several prices interleaved: throughput rather than latency.
 - Synthesis of one 35 × 27 multiply on the XC7A200T-1: **4 DSP48E1**, about 250 MHz ceiling. The full node will set
   the final clock.
 - **M1 decision:** a systolic chain with the number of PEs as a parameter, verified at L = 1 (the proposal's baseline)

@@ -29,7 +29,7 @@ DSP_AVAIL, BRAM18_AVAIL = 740, 730   # XC7A200T
 crr = pd.read_csv("Data/crr_sweep.csv")
 cpu_us = crr.loc[crr["N"] == N, "time_us"].median()
 
-CPU_FAST_US = 24.0           # same code, g++ -O3 -march=native, Linux VM on the same laptop (23 Dec 2026); confirm natively
+CPU_FAST_US = 25.4           # same code, g++ -O3 -march=native, measured natively on Windows (23 Dec 2026): the baseline
 
 # ---------- cycle models ----------
 expiry = (N + 1) * P_MUL     # ST[j] = ST[j-1]*U2 is a serial chain: one result every P_MUL cycles
@@ -64,13 +64,13 @@ for L in LANES:
                "idle_pes_in_last_pass": (math.ceil(N / L) * L - N) if arch.startswith("B") else 0}           # A: V and ST banked by lane; B: 2 ping-pong column buffers x 2
         for mhz in CLOCKS_MHZ:
             row[f"us_at_{mhz}MHz"] = cyc / mhz
-            row[f"speedup_at_{mhz}MHz"] = cpu_us / (cyc / mhz)
+            row[f"speedup_at_{mhz}MHz"] = CPU_FAST_US / (cyc / mhz)
         rows.append(row)
 tab = pd.DataFrame(rows)
 tab.to_csv(f"{OUT}/lane_model.csv", index=False)
 
 pd.set_option("display.width", 200)
-print(f"CPU baseline (single core, -O2, N = {N}): {cpu_us:.1f} us")
+print(f"CPU baseline (single core, -O3 -march=native, N = {N}): {CPU_FAST_US:.1f} us   (-O2 build: {cpu_us:.1f} us)")
 print(f"Assumptions: P_NODE={P_NODE}, P_MUL={P_MUL}, DSP_PER_MUL={DSP_PER_MUL}, expiry row = {expiry} cycles\n")
 print(tab[["architecture", "lanes", "cycles", "us_at_100MHz", "us_at_150MHz", "us_at_200MHz",
            "speedup_at_200MHz", "dsp", "bram18", "idle_pes_in_last_pass"]].round(2).to_string(index=False))

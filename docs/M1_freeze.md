@@ -36,17 +36,17 @@ before the final tests.
 > **Corrected 23 Dec 2026.** The first lane model ignored the dependency between columns and gave times that were too low
 > above 16 PEs. The figures below are the corrected ones. Sections 1–3 are not affected.
 
-**CPU baseline:** single-core C++, `g++ -O2`, N = 500: **62 µs per price** (median, my laptop).
-The same code took about 24 µs with `g++ -O3 -march=native` in a Linux VM on the same CPU; to be confirmed natively.
-**One lane at 100 MHz: about 1,270 µs**, roughly 21× slower. Model: `lane_model.py`, `Results/lanes/lane_model.png`.
+**CPU baseline:** single-core C++, `g++ -O3 -march=native`, N = 500: **25 µs per price** (median, my laptop, measured
+natively 23 Dec 2026). The earlier `-O2` build took 62 µs.
+**One lane at 100 MHz: about 1,270 µs**, roughly 50× slower. Model: `lane_model.py`, `Results/lanes/lane_model.png`.
 
 | Option | Finding |
 |---|---|
 | A. Column-parallel (L lanes share a column) | Each column waits for the node pipeline, so it stops improving above about 32 lanes (≈80 µs at 100 MHz, ≈40 µs at 200 MHz) |
 | B. Systolic chain of L processing elements | Same limit: each PE waits for the previous one, so it also stops improving above about 32 PEs (≈43 µs at 200 MHz); only 4 BRAM18 |
 | Resources | 12 DSP48E1 per PE (3 multipliers × 4 DSPs, measured) + 4 for the expiry row: 16 PEs = 196 (26%), 32 = 388 (52%), 50 = 604 (82%), 60 = 724 (98%) |
-| Break-even with the CPU (62 µs) | ≈16 PEs at 200 MHz, or ≈32 PEs at 150 MHz |
-| Best realistic case | ≈1.4× the 62 µs CPU time (32 PEs, 200 MHz), core time only, before UDP overhead. Against the 24 µs figure it would be slower than the CPU |
+| Break-even with the CPU (25 µs) | Not reached for a single price, whatever the number of PEs |
+| Best realistic case | ≈43 µs (32 PEs, 200 MHz), about 0.6× the CPU speed, core time only, before UDP overhead |
 
 **Synthesis check (one 35 × 27 multiply, 4 stages, XC7A200T-1, out of context, `rtl_probe/`):** **4 DSP48E1** per multiply
 (as assumed). Setup slack 3.04 ns and pulse-width slack 1.12 ns at 5 ns, so the multiplier alone runs up to about 250 MHz.
@@ -70,9 +70,9 @@ arithmetic contract, so it needs an updated C++ model, test vectors, job spec an
 
 1. **One tree size (N = 500) instead of two.** N = 1000 needs F = 30, about 4× the work and 2× the memory, for
    accuracy the target does not require. N = 1000 stays in the report as software evidence.
-2. **Lane options widened from 1/2/4 to 1–64**, because the optimised CPU baseline (62 µs) is about 20× faster than one lane.
-   With 1–4 lanes the FPGA cannot be faster than the CPU; 16 PEs or more match the 62 µs build; beating
-   the 24 µs build needs the proposed revision in §4.
+2. **Lane options widened from 1/2/4 to 1–64**, because the optimised CPU baseline (25 µs) is about 50× faster than one lane.
+   With 1–4 lanes the FPGA cannot be faster than the CPU; beating it needs the
+   proposed revision in §4.
 3. **M1 completed one week late** (13 Dec instead of 6 Dec). The winter break (21 Dec – 3 Jan) is unchanged; M2 (17 Jan) is kept.
 
 Agreed with supervisor: ☐ date: ________

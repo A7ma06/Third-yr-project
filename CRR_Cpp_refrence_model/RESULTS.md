@@ -124,10 +124,9 @@ data: `Data/fixed_sweep.csv`, `Data/random_check.csv`, `Results/f_sweep/*.csv`
 
 **Question (O1.3).** How many parallel processing elements does the FPGA need to beat single-core C++, and do they fit?
 
-**CPU baseline.** `price()` compiled with `g++ -O2`, single core, N = 500: **62 µs** median over the 180 grid cases
-(`Data/crr_sweep.csv`). That is about 0.5 ns per node.
-This is not the fastest the CPU can go: the full 180-case sweep on the same laptop took a median of **24 µs** with
-`g++ -O3 -march=native` in a Linux VM (g++ 11, AVX2 vectorised, three runs), with identical prices. This has to be measured natively and used as the baseline before any speed-up is claimed.
+**CPU baseline.** `price()`, single core, N = 500, median over the 180 grid cases on my laptop (Ryzen 7 7435HS):
+**25 µs** with `g++ -O3 -march=native` (AVX2, measured natively on Windows, 23 Dec 2026). The `-O2` build in
+`Data/crr_sweep.csv` takes 62 µs. The faster build is the baseline for every speed-up claim.
 
 **Model** (`lane_model.py`, first order). About 125,000 node updates per price, plus the expiry row.
 - *A. Column-parallel:* L lanes share one column; each column waits `P_NODE = 12` cycles for the pipeline, so time
@@ -142,18 +141,18 @@ This is not the fastest the CPU can go: the full 180-case sweep on the same lapt
 **4 DSP48E1**, setup slack 3.04 ns and pulse-width slack 1.12 ns at a 5 ns clock, so the multiplier alone runs up to
 about 250 MHz. Each PE needs 3 multipliers → 12 DSP48E1 (plus 4 for the expiry row).
 
-| PEs (B) | 100 MHz | 150 MHz | 200 MHz | vs CPU (62 µs) at 200 MHz | DSP48E1 |
+| PEs (B) | 100 MHz | 150 MHz | 200 MHz | Speed vs CPU (25 µs) at 200 MHz | DSP48E1 |
 |---|---|---|---|---|---|
-| 1 | 1,273 µs | 849 µs | 637 µs | 0.10× | 16 (2%) |
-| 16 | 113 µs | 75 µs | 57 µs | 1.1× | 196 (26%) |
-| 32 | 87 µs | 58 µs | 43 µs | 1.4× | 388 (52%) |
-| 50 | 85 µs | 57 µs | 43 µs | 1.5× | 604 (82%) |
-| 60 | 85 µs | 57 µs | 43 µs | 1.5× | 724 (98%) |
+| 1 | 1,273 µs | 849 µs | 637 µs | 0.04× | 16 (2%) |
+| 16 | 113 µs | 75 µs | 57 µs | 0.45× | 196 (26%) |
+| 32 | 87 µs | 58 µs | 43 µs | 0.59× | 388 (52%) |
+| 50 | 85 µs | 57 µs | 43 µs | 0.60× | 604 (82%) |
+| 60 | 85 µs | 57 µs | 43 µs | 0.60× | 724 (98%) |
 
 **Decision.** A systolic chain with the number of PEs `L` as a parameter. At L = 1 it is the proposal's single-lane
 baseline. Above about 32 PEs one price gets no faster, because of the column dependency above. After that, a shorter
 node pipeline helps more than extra PEs, and extra PEs only raise throughput if several prices are interleaved.
-Against the 24 µs AVX2 figure, this design would **not** be faster than the CPU for a single price.
+This design would therefore **not** be faster than the CPU for a single price.
 These figures are core time only; UDP communication is added in M3–M4.
 
 ---
