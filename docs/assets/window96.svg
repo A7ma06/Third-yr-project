@@ -489,8 +489,6 @@
 <circle cx="1152" cy="21" r="5" fill="#48566A"/>
 <polyline points="763,60 1174,60" fill="none" stroke="#FF685F" stroke-width="2" stroke-linejoin="round"/>
 <polyline points="763,174 1174,174" fill="none" stroke="#FF685F" stroke-width="2" stroke-linejoin="round"/>
-<text x="48" y="54" fill="#71E3CE" font-family="Consolas, monospace" font-size="21" font-weight="700" text-anchor="start">C++20   /   SYSTEMVERILOG   /   ARTIX-7</text>
-<text x="42" y="144" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="93" font-weight="700" text-anchor="start">Window</text>
-<text x="412" y="144" fill="#FF685F" font-family="Arial, Helvetica, sans-serif" font-size="93" font-weight="700" text-anchor="start">96</text>
-<text x="48" y="195" fill="#B3C2D4" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="400" text-anchor="start">American put pricing on FPGA</text>
+<text x="48" y="92" fill="#71E3CE" font-family="Consolas, monospace" font-size="21" font-weight="700" text-anchor="start">C++20   /   SYSTEMVERILOG   /   ARTIX-7</text>
+<text x="48" y="151" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="400" text-anchor="start">American put pricing on FPGA</text>
 </svg>
