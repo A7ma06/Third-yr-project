@@ -1,0 +1,6 @@
+r=0.05 float median us/price 5.5307
+r=0.05 double median us/price 5.58805
+r=0.05 batch8 median us/price 1.75455
+r=0 float median us/price 5.5914
+r=0 double median us/price 5.62725
+r=0 batch8 median us/price 1.8032

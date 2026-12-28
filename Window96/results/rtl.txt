@@ -1,0 +1,2 @@
+PASS 120 prices. 96 lane instances, six interleaved jobs, two alternating banks.
+tests/test_row.sv:65: $finish called at 166520 (1s)
