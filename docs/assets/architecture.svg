@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="604" viewBox="0 0 1200 604" role="img">
+<title>The 96-lane pricing array</title><desc>C++ prepares exercise payoffs. The testbench drives a row of 96 lanes. After each six-stage pipeline pass the output feeds the next column. Lane 48 returns the final price.</desc>
+<rect width="1200" height="604" fill="#0C111B"/>
+<text x="36" y="46" fill="#71E3CE" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="start">01   /   PRICE INPUTS</text>
+<text x="376" y="46" fill="#FF685F" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="start">02   /   LANE ARRAY</text>
+<text x="926" y="46" fill="#71E3CE" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="start">03   /   ROOT</text>
+<rect x="34" y="72" width="262" height="220" rx="10" fill="#141E2C" stroke="#344257" stroke-width="2"/>
+<text x="165" y="116" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" text-anchor="middle">C++ model</text>
+<text x="165" y="154" fill="#B3C2D4" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="400" text-anchor="middle">Contract + spot</text>
+<polyline points="62,179 268,179" fill="none" stroke="#344257" stroke-width="2" stroke-linejoin="round"/>
+<text x="165" y="218" fill="#71E3CE" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" text-anchor="middle">194 payoffs</text>
+<text x="165" y="255" fill="#B3C2D4" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" text-anchor="middle">Q and c</text>
+<polyline points="297,180 372,180" fill="none" stroke="#71E3CE" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="372,180 363,186 363,174" fill="#71E3CE"/>
+<rect x="376" y="72" width="466" height="220" rx="10" fill="#1D1822" stroke="#7D4249" stroke-width="2"/>
+<text x="609" y="111" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="700" text-anchor="middle">96 nodes in parallel</text>
+<rect x="440" y="138" width="96" height="82" rx="6" fill="#141E2C" stroke="#4A5262" stroke-width="2"/>
+<text x="488" y="169" fill="#B3C2D4" font-family="Consolas, monospace" font-size="17" font-weight="700" text-anchor="middle">LANE</text>
+<text x="488" y="203" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="700" text-anchor="middle">47</text>
+<rect x="554" y="138" width="96" height="82" rx="6" fill="#47252D" stroke="#FF685F" stroke-width="2"/>
+<text x="602" y="169" fill="#B3C2D4" font-family="Consolas, monospace" font-size="17" font-weight="700" text-anchor="middle">LANE</text>
+<text x="602" y="203" fill="#FF685F" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="700" text-anchor="middle">48</text>
+<rect x="668" y="138" width="96" height="82" rx="6" fill="#141E2C" stroke="#4A5262" stroke-width="2"/>
+<text x="716" y="169" fill="#B3C2D4" font-family="Consolas, monospace" font-size="17" font-weight="700" text-anchor="middle">LANE</text>
+<text x="716" y="203" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="700" text-anchor="middle">49</text>
+<circle cx="400" cy="180" r="2" fill="#B3C2D4"/>
+<circle cx="410" cy="180" r="2" fill="#B3C2D4"/>
+<circle cx="420" cy="180" r="2" fill="#B3C2D4"/>
+<circle cx="785" cy="180" r="2" fill="#B3C2D4"/>
+<circle cx="795" cy="180" r="2" fill="#B3C2D4"/>
+<circle cx="805" cy="180" r="2" fill="#B3C2D4"/>
+<text x="609" y="262" fill="#B3C2D4" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" text-anchor="middle">Each lane reads its neighbours</text>
+<polyline points="843,180 922,180" fill="none" stroke="#71E3CE" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="922,180 913,186 913,174" fill="#71E3CE"/>
+<rect x="926" y="72" width="240" height="220" rx="10" fill="#141E2C" stroke="#344257" stroke-width="2"/>
+<text x="1046" y="118" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="27" font-weight="700" text-anchor="middle">Column 0</text>
+<text x="1046" y="155" fill="#B3C2D4" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="400" text-anchor="middle">Lane 48</text>
+<polyline points="950,179 1142,179" fill="none" stroke="#344257" stroke-width="2" stroke-linejoin="round"/>
+<text x="1046" y="219" fill="#71E3CE" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="700" text-anchor="middle">Put price</text>
+<text x="1046" y="255" fill="#B3C2D4" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" text-anchor="middle">33 bits · F26</text>
+<polyline points="720,293 720,335 492,335 492,294" fill="none" stroke="#FF685F" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="492,294 498,303 486,303" fill="#FF685F"/>
+<text x="740" y="342" fill="#B3C2D4" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" text-anchor="start">Repeat for the next column</text>
+<polyline points="34,373 1166,373" fill="none" stroke="#344257" stroke-width="2" stroke-linejoin="round"/>
+<text x="34" y="417" fill="#FF685F" font-family="Consolas, monospace" font-size="21" font-weight="700" text-anchor="start">INSIDE ONE LANE</text>
+<text x="1166" y="417" fill="#B3C2D4" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" text-anchor="end">Six register stages</text>
+<rect x="34" y="442" width="162" height="132" rx="8" fill="#141E2C" stroke="#344257" stroke-width="2"/>
+<text x="115" y="476" fill="#71E3CE" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle">01</text>
+<text x="115" y="516" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" text-anchor="middle">Select</text>
+<text x="115" y="547" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" text-anchor="middle">children</text>
+<polyline points="198,509 225,509" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="225,509 216,515 216,503" fill="#B3C2D4"/>
+<rect x="228" y="442" width="162" height="132" rx="8" fill="#141E2C" stroke="#344257" stroke-width="2"/>
+<text x="309" y="476" fill="#71E3CE" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle">02</text>
+<text x="309" y="516" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" text-anchor="middle">Sum and</text>
+<text x="309" y="547" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" text-anchor="middle">difference</text>
+<polyline points="392,509 419,509" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="419,509 410,515 410,503" fill="#B3C2D4"/>
+<rect x="422" y="442" width="162" height="132" rx="8" fill="#141E2C" stroke="#344257" stroke-width="2"/>
+<text x="503" y="476" fill="#71E3CE" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle">03</text>
+<text x="503" y="516" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" text-anchor="middle">Multiply</text>
+<text x="503" y="547" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" text-anchor="middle">in 2 DSPs</text>
+<polyline points="586,509 613,509" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="613,509 604,515 604,503" fill="#B3C2D4"/>
+<rect x="616" y="442" width="162" height="132" rx="8" fill="#141E2C" stroke="#344257" stroke-width="2"/>
+<text x="697" y="476" fill="#71E3CE" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle">04</text>
+<text x="697" y="516" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" text-anchor="middle">Combine</text>
+<text x="697" y="547" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" text-anchor="middle">corrections</text>
+<polyline points="780,509 807,509" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="807,509 798,515 798,503" fill="#B3C2D4"/>
+<rect x="810" y="442" width="162" height="132" rx="8" fill="#141E2C" stroke="#344257" stroke-width="2"/>
+<text x="891" y="476" fill="#71E3CE" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle">05</text>
+<text x="891" y="516" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" text-anchor="middle">Round and</text>
+<text x="891" y="547" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" text-anchor="middle">read payoff</text>
+<polyline points="974,509 1001,509" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="1001,509 992,515 992,503" fill="#B3C2D4"/>
+<rect x="1004" y="442" width="162" height="132" rx="8" fill="#141E2C" stroke="#344257" stroke-width="2"/>
+<text x="1085" y="476" fill="#71E3CE" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle">06</text>
+<text x="1085" y="516" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" text-anchor="middle">Choose</text>
+<text x="1085" y="547" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="400" text-anchor="middle">larger value</text>
+</svg>

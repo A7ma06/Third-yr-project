@@ -1,0 +1,35 @@
+Vivado 2026.1 | lane_row | 96 lanes | 28 December 2026
+Excerpts from the out-of-context routed reports. Host details omitted.
+Internal clock constraint only. No external input or output delays specified.
+
+timing.txt
+----------
+| Tool Version : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
+| Design       : lane_row
+| Device       : 7a200t-sbg484
+| Speed File   : -1  PRODUCTION 1.23 2018-06-13
+| Design State : Routed
+ There are 0 pins that are not constrained for maximum delay.
+ There are 155 input ports with no input delay specified. (HIGH)
+ There are 33 ports with no output delay specified. (HIGH)
+clk    {0.000 2.500}        5.000           200.000
+Setup :            0  Failing Endpoints,  Worst Slack        0.079ns,  Total Violation        0.000ns
+Hold  :            0  Failing Endpoints,  Worst Slack        0.096ns,  Total Violation        0.000ns
+
+utilization.txt
+---------------
+| Device       : xc7a200tsbg484-1
+| Slice LUTs                 | 14912 |     0 |        800 |    133800 | 11.14 |
+|   LUT as Memory            |  3456 |     0 |          0 |     46200 |  7.48 |
+| Slice Registers            | 19152 |     0 |       1600 |    267600 |  7.16 |
+| Block RAM Tile |    0 |     0 |          0 |       365 |  0.00 |
+| DSPs           |  192 |     0 |          0 |       740 | 25.95 |
+
+worst_paths.txt
+---------------
+Slack (MET) :             0.079ns  (required time - arrival time)
+  Source:                 wlane_r_reg[5]/C
+  Destination:            g[21].u/payoff_mem_reg_0_31_6_11/RAMA/WE
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.000ns  (clk rise@5.000ns - clk rise@0.000ns)
+  Data Path Delay:        4.073ns  (logic 0.729ns (17.900%)  route 3.344ns (82.100%))
