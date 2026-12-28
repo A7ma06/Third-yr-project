@@ -2,7 +2,7 @@
 
 [Overview](README.md) · [Architecture](docs/architecture.md) · [Reproduce the tests](Window96/README.md)
 
-Recorded on 28 December 2026. The CPU results measure elapsed time. The FPGA results describe the routed lane array. A complete engine has yet to run on the Nexys Video, so there is no measured FPGA speedup.
+Recorded on 28 December 2026. The CPU results measure elapsed time. The FPGA results cover one and three routed lane arrays. A complete engine has yet to run on the Nexys Video, so there is no measured FPGA speedup.
 
 ## CPU benchmark
 
@@ -22,7 +22,7 @@ Windows · GCC 16.2.0 · `-std=c++20 -O3 -march=native -funroll-loops -flto`
 
 ## Multicore CPU benchmark
 
-The [eight-spot kernel](Window96/batch.hpp) priced the same 100,000 spots per batch on a Ryzen 7 7435HS. Eight pinned workers, one per physical core, gave the highest aggregate throughput in this run.
+The [Windows benchmark](Window96/stream.cpp) using the [eight-spot kernel](Window96/batch.hpp) priced the same 100,000 spots per batch on a Ryzen 7 7435HS. Eight pinned workers, one per physical core, gave the highest aggregate throughput in this run.
 
 | Workers | Median batch (ms) | Total prices / total timed seconds |
 |---:|---:|---:|
@@ -34,7 +34,7 @@ The [eight-spot kernel](Window96/batch.hpp) priced the same 100,000 spots per ba
 
 The eight workers completed 3,000,000 prices in 1.5555513 timed seconds across 30 batches. The [KR260 projection](docs/architecture.md#kr260-throughput-model) uses this aggregate rate, which includes slow batches. Dividing 100,000 by the median batch time of 46.7856 ms gives a higher target of **2,137,410 prices/s**.
 
-The workload uses the same contract and spot range as the 5% test above, with seed 194. The Windows benchmark used GCC 16.2.0 with the same flags plus `-pthread`. Workers processed groups of eight spots, with eight warm-up batches before each set of 30 timings. Worker counts ran in ascending order. A repeat with rotated order would help quantify scheduling and thermal effects.
+The workload uses the same contract and spot range as the 5% test above, with seed 194. The Windows benchmark used GCC 16.2.0 with the same flags plus `-pthread`. Workers processed groups of eight spots, with eight warm-up batches before each set of 30 timings. Worker counts ran in ascending order. The [mixed-order mode](Window96/README.md#multicore-benchmark) rotates the starting worker count for a follow-up run. The table reports the original fixed-order run.
 
 Timing includes worker signalling, payoff generation, rollback and waiting for completion. It excludes thread creation, input preparation, shared contract setup, validation and file writes. Each output was checked within 0.001 of the double-precision window model. The full-tree accuracy tests below are separate.
 
@@ -75,6 +75,23 @@ Vivado 2026.1 placed and routed the `lane_row` probe out of context on the XC7A2
 The critical setup path runs from the write-lane selector to a payoff-memory write enable. Routing accounts for 82.1% of the data-path delay. The internal clock passed the requested constraint. External input and output delays were unspecified in this probe. The 200 MHz figure covers this constraint only.
 
 [Timing, critical path and utilisation excerpts](Window96/results/lane96-vivado.txt) · [Lane RTL](Window96/tests/lane.sv)
+
+## Three rows on Artix-7
+
+Vivado 2026.1 routed the [three-row probe](rtl_probe/engines.sv) on the XC7A200T-SBG484-1 at a 5.000 ns clock period. Each row has 96 lanes, its own inputs and a registered payoff write selector. All 288 lanes share one chip.
+
+| Internal timing and resources | Three rows together |
+|---|---:|
+| Worst setup / hold slack | +0.109 / +0.097 ns |
+| Failing setup / hold endpoints | 0 / 0 |
+| DSP48E1 slices | 576 / 740 |
+| Slice LUTs | 44,634 / 133,800 |
+| Slice registers | 57,675 / 267,600 |
+| Block RAM tiles | 0 / 365 |
+
+The slowest setup path runs from a registered read address to a payoff register. Routing accounts for 88.1% of its delay. The internal constraint passed. External delays were unspecified for 465 inputs and 99 outputs. The probe excludes scheduling, payoff generation and Ethernet. It supplies no board throughput or power measurement.
+
+[Report excerpts](Window96/results/three-rows-vivado.txt) · [Reproduce the route](Window96/README.md#vivado-probes) · [Row wiring](rtl_probe/lane_row.sv)
 
 ## RTL simulation
 

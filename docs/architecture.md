@@ -69,6 +69,12 @@ The testbench delays Q and c by one clock and the expiry flag and payoff read ad
 
 A hardware controller must track the six slots, column, bank and job IDs. It must also handle incomplete groups, stalls and reset. The next step is to check back-to-back groups while filling the inactive payoff bank, then route the complete engine and measure board latency and sustained throughput separately.
 
+## What crosses the interface
+
+Today [vectors.cpp](../Window96/tests/vectors.cpp) writes a text file for simulation. Each case contains Q, c, the expected root and 194 exercise payoffs in hexadecimal. The [testbench](../Window96/tests/test_row.sv) uses the expected root only for comparison. C++ has no UDP sender yet.
+
+The proposed one-contract interface would load Q, c and 194 reusable stock factors once. Each update would send a request ID and a fixed-point spot. The FPGA would generate 194 payoffs locally and return the ID and raw root. C++ divides the root by 2²⁶. Packet layout, byte order and batching are still open. The six pipeline slots do not dictate the packet size.
+
 ## Engine pairs
 
 ![Three proposed pairs of engines, each with a payoff generator, two banks of payoffs and a queue per engine](assets/engine-pairs.svg)
@@ -92,6 +98,6 @@ Each price needs 501 column starts, including expiry. With six interleaved jobs,
 
 Peak rate equals engine count × clock frequency / 501. The crossover uses the [eight-core aggregate of 1,928,577 prices/s](../RESULTS.md#multicore-cpu-benchmark). To beat the higher rate implied by the median CPU batch, six engines need more than 89.24% of peak. Five engines cannot reach that target at 200 MHz.
 
-**Will six fit?** The [KR260](https://www.amd.com/en/products/system-on-modules/kria/k26/kr260-robotics-starter-kit.html) uses the [K26 module with 1,248 DSP slices](https://docs.amd.com/r/en-US/ds987-k26-som/Programmable-Logic). If each row maps to the same 192 DSPs as the [Artix-7 probe](../RESULTS.md#routed-lane-array), six rows would use 92.3% of them. That leaves 96 DSPs for three payoff generators and the rest of the design. The different FPGA family, routing congestion and memory layout all need checking in Vivado.
+**Will six fit?** The [KR260](https://www.amd.com/en/products/system-on-modules/kria/k26/kr260-robotics-starter-kit.html) uses the [K26 module with 1,248 DSP slices](https://docs.amd.com/r/en-US/ds987-k26-som/Programmable-Logic). If each row maps to the same 192 DSPs as the [Artix-7 probe](../RESULTS.md#routed-lane-array), six rows would use 92.3% of them. That leaves 96 DSPs for three payoff generators and the rest of the design. The [three-row probe](../RESULTS.md#three-rows-on-artix-7) used 576 DSPs on the Artix-7. The different FPGA family, routing congestion and memory layout all need checking in Vivado.
 
 **How to test it.** Route complete designs with four, five and six engines. Record achieved clock, resources and idle cycles. On hardware, replay the same 30 batches of 100,000 spots, verify prices and count completed request IDs. Compare aggregate rates over the same workload. Report core timing, host-to-host throughput and single-request round-trip latency separately. The projection assumes full banks, continuous work and no network stalls.

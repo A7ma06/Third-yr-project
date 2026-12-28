@@ -6,6 +6,12 @@
 
 How do fixed-point precision and parallelism affect pricing accuracy, latency and throughput for an American put on a Nexys Video FPGA? The primary comparison uses single-thread C++ with the same contracts and error limits. A second experiment asks whether [multiple engines on the KR260](architecture.md#kr260-throughput-model) could exceed the measured eight-core throughput on large batches. The Nexys Video remains the first hardware target.
 
+## Energy comparison
+
+Replay the same batches with the same contract, accuracy threshold and number of valid replies. Compare one CPU core, eight CPU cores and the host driving the FPGA. Record elapsed time and energy over the same interval from request submission to the last checked reply. Keep the mains-powered host in the same charge state and include the board supply once in the FPGA total.
+
+Report correct prices per second, average watts and correct prices per joule (throughput divided by average watts). Record idle power separately and label any component-only estimates. A Vivado power estimate alone cannot establish a system-level efficiency advantage. There are no measured power results yet.
+
 ## Design history
 
 The [original full-tree implementation](../CRR_Cpp_refrence_model/Tree.cpp) updates stock prices while walking back through the tree. The [M1 freeze](M1_freeze.md) and [job specification](job_spec.md) describe that design. Its request fields and fixed-point test vectors belong to that version.

@@ -2,13 +2,15 @@
 
 [Architecture](docs/architecture.md) · [Build and run](Window96/README.md) · [Results](RESULTS.md) · [C++ model](Window96/window.hpp) · [SystemVerilog](Window96/tests/lane.sv)
 
-**Can an FPGA price more American puts per second than an eight-core CPU at the same error limit?**
+**How many American puts can an FPGA price per second and per joule compared with one CPU core and all eight?**
 
-The first target is the **Nexys Video**. I’m building one complete pricing engine, then testing how far it scales on the Artix-7. The **Kria KR260** is the proposed next step. With six engines at 200 MHz, it could exceed the measured eight-core C++ throughput on large batches.
+I’m testing a 500-step binomial model on the **Nexys Video** first. The [fixed-point C++ model](RESULTS.md#accuracy) passed 98,124 comparisons against the full tree within 0.001. Both platforms must meet that limit. The **Kria KR260** is the next target for larger batches.
+
+**Progress** — Three independent 96-lane rows met the 200 MHz internal timing constraint together on the Artix-7. They used 576 of 740 DSPs. The [routed design](RESULTS.md#three-rows-on-artix-7) covers the arithmetic and local memories. Complete engines, board throughput and power still need testing.
 
 ## How 96 lanes price one option
 
-The C++ model works backwards through a 500-step binomial tree. At each node it compares the value of exercising the put now with the value of waiting. A **lane** is the hardware that makes that decision for one node.
+The Cox–Ross–Rubinstein model works backwards from expiry. At each node it compares the value of exercising the put now with the value of waiting. A **lane** is the hardware that makes that decision for one node.
 
 The full tree reaches 501 nodes across. The FPGA keeps a window of 96 positions around the centre. With the inputs ready, **96 lanes start a whole window in one clock**.
 
@@ -19,22 +21,22 @@ Price A’s first column takes six clocks to finish. While it moves through the 
 ## What I’m building
 
 1. **Verify one engine.** Replace the testbench controls with a hardware controller and check every result against the fixed-point C++ model.
-2. **Run on Nexys Video.** Add payoff generation and UDP, measure one engine, then try two and three if they fit and meet timing.
+2. **Run on Nexys Video.** Add payoff generation and UDP, measure one engine, then check whether two and three complete engines still meet timing.
 3. **Scale on KR260.** Try four to six engines in Vivado. The six-engine design below groups them into three pairs. Each pair shares one payoff generator that prepares the next 12 requests while the current 12 run.
 
 [![The C++ host sends spot updates over UDP. Three pairs of engines process up to 36 requests in flight. Queued results return with their request IDs.](docs/assets/engine-pairs.svg)](docs/architecture.md#engine-pairs)
 
 ## Could the KR260 beat eight CPU cores?
 
-The Ryzen 7 7435HS sustained **1.93 million prices/s** across 30 batches of 100,000 prices. At 200 MHz, five engines could just clear that rate. Six have an ideal ceiling of **2.40 million prices/s**, about **1.24×** the measured CPU rate. They would need to sustain over **80.52%** of that ceiling to win.
+The Ryzen 7 7435HS processed **0.54 million prices/s on one core** and **1.93 million on eight** across 30 batches of 100,000 updates. These are [measured C++ rates](RESULTS.md#multicore-cpu-benchmark).
 
-The main constraint is fitting six rows and their payoff generators on the chip. The rows alone could use **92% of the KR260’s DSPs**.
+At 200 MHz, five engines could just clear the eight-core rate. Six could reach **2.40 million prices/s** in an ideal pipeline, about **1.24×** the eight-core result. To pull ahead, the six engines must fit and sustain over 80.52% of peak. Each request still takes about 15 µs of computation before queueing and Ethernet.
 
-The projected gain is in batch throughput. A single request still needs about 15 µs of computation in this design, before Ethernet and queueing.
+## How I’ll compare energy use
 
-**Verified so far** — The fixed-point C++ model passed all 98,124 full-tree comparisons within 0.001. One 96-lane row met 200 MHz after routing on the Artix-7. Complete-engine timing, KR260 fit and board throughput remain unverified.
+I’ll replay the same spot updates on each system and divide correct prices returned by energy consumed during the run. A lower-throughput design could still deliver more prices per joule. [The measurement plan](docs/project.md#energy-comparison) includes the host and FPGA board. **Power is unmeasured.**
 
-[CPU timings](RESULTS.md#multicore-cpu-benchmark) · [Accuracy](RESULTS.md#accuracy) · [Vivado results](RESULTS.md#routed-lane-array) · [KR260 calculations](docs/architecture.md#kr260-throughput-model)
+[CPU timings](RESULTS.md#multicore-cpu-benchmark) · [Accuracy](RESULTS.md#accuracy) · [Vivado results](RESULTS.md#three-rows-on-artix-7) · [KR260 calculations](docs/architecture.md#kr260-throughput-model)
 
 ---
 
