@@ -20,6 +20,26 @@ Windows · GCC 16.2.0 · `-std=c++20 -O3 -march=native -funroll-loops -flto`
 
 [All 180 timings](Window96/results/timings.csv) · [Recorded medians](Window96/results/summary.txt) · [Compiler vectorisation report](Window96/results/vectorisation.txt)
 
+## Multicore CPU benchmark
+
+The [eight-spot kernel](Window96/batch.hpp) priced the same 100,000 spots per batch on a Ryzen 7 7435HS. Eight pinned workers, one per physical core, gave the highest aggregate throughput in this run.
+
+| Workers | Median batch (ms) | Total prices / total timed seconds |
+|---:|---:|---:|
+| 1 | 184.196 | 537,765 |
+| 2 | 93.622 | 1,059,221 |
+| 4 | 52.884 | 1,843,302 |
+| **8** | **46.786** | **1,928,577** |
+| 16 | 54.449 | 1,725,497 |
+
+The eight workers completed 3,000,000 prices in 1.5555513 timed seconds across 30 batches. The [KR260 projection](docs/architecture.md#kr260-throughput-model) uses this aggregate rate, which includes slow batches. Dividing 100,000 by the median batch time of 46.7856 ms gives a higher target of **2,137,410 prices/s**.
+
+The workload uses the same contract and spot range as the 5% test above, with seed 194. The Windows benchmark used GCC 16.2.0 with the same flags plus `-pthread`. Workers processed groups of eight spots, with eight warm-up batches before each set of 30 timings. Worker counts ran in ascending order. A repeat with rotated order would help quantify scheduling and thermal effects.
+
+Timing includes worker signalling, payoff generation, rollback and waiting for completion. It excludes thread creation, input preparation, shared contract setup, validation and file writes. Each output was checked within 0.001 of the double-precision window model. The full-tree accuracy tests below are separate.
+
+[Raw timings for all 150 batches](Window96/results/cpu-scaling.csv)
+
 ## Accuracy
 
 The [test program](Window96/tests/check.cpp) compares each implementation with the full 500-step double tree. The 180 grid cases also have [independent QuantLib prices](CRR_Cpp_refrence_model/Data/refs.csv). The other suites test agreement with the full tree only.

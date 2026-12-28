@@ -68,3 +68,30 @@ The testbench delays Q and c by one clock and the expiry flag and payoff read ad
 ## Integration work
 
 A hardware controller must track the six slots, column, bank and job IDs. It must also handle incomplete groups, stalls and reset. The next step is to check back-to-back groups while filling the inactive payoff bank, then route the complete engine and measure board latency and sustained throughput separately.
+
+## Engine pairs
+
+![Three proposed pairs of engines, each with a payoff generator, two banks of payoffs and a queue per engine](assets/engine-pairs.svg)
+
+The proposed host loads one contract, then sends spot updates tagged with request IDs. The parser extracts the fields. The input FIFO queues requests as they cross from the Ethernet clock to the pricing clock. The scheduler sends work to an available pair.
+
+Each engine needs six sets of 194 payoffs. A pair therefore needs **2,328 values** for its next 12 requests. A generator producing one value per clock would have 3,006 clocks to write them into the inactive bank, leaving 678 clocks for setup and stalls. Testing the generator and simultaneous reads and writes is part of the build plan.
+
+Each engine has its own result FIFO so simultaneous completions can wait safely. A round-robin arbiter takes turns draining these queues. The transmit FIFO crosses back to the Ethernet clock. The reply includes the request ID so the host can match results even when they arrive out of order.
+
+## KR260 throughput model
+
+Each price needs 501 column starts, including expiry. With six interleaved jobs, an engine can start one column per clock. In the ideal schedule it finishes a group of six prices every 3,006 clocks. At 200 MHz that is about **15.03 µs per request** through the pipeline and **399,202 prices/s per engine** in a continuous stream.
+
+| Engines | Ideal prices/s at 200 MHz | Estimated DSPs for rows | Share of peak needed to beat eight cores |
+|---:|---:|---:|---:|
+| 3 | 1,197,605 | 576 | Unreachable |
+| 4 | 1,596,806 | 768 | Unreachable |
+| 5 | 1,996,008 | 960 | 96.62% |
+| 6 | 2,395,210 | 1,152 | 80.52% |
+
+Peak rate equals engine count × clock frequency / 501. The crossover uses the [eight-core aggregate of 1,928,577 prices/s](../RESULTS.md#multicore-cpu-benchmark). To beat the higher rate implied by the median CPU batch, six engines need more than 89.24% of peak. Five engines cannot reach that target at 200 MHz.
+
+**Will six fit?** The [KR260](https://www.amd.com/en/products/system-on-modules/kria/k26/kr260-robotics-starter-kit.html) uses the [K26 module with 1,248 DSP slices](https://docs.amd.com/r/en-US/ds987-k26-som/Programmable-Logic). If each row maps to the same 192 DSPs as the [Artix-7 probe](../RESULTS.md#routed-lane-array), six rows would use 92.3% of them. That leaves 96 DSPs for three payoff generators and the rest of the design. The different FPGA family, routing congestion and memory layout all need checking in Vivado.
+
+**How to test it.** Route complete designs with four, five and six engines. Record achieved clock, resources and idle cycles. On hardware, replay the same 30 batches of 100,000 spots, verify prices and count completed request IDs. Compare aggregate rates over the same workload. Report core timing, host-to-host throughput and single-request round-trip latency separately. The projection assumes full banks, continuous work and no network stalls.

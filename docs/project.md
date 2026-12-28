@@ -4,7 +4,7 @@
 
 ## Research question
 
-How do fixed-point precision and parallelism affect pricing accuracy, latency and throughput for an American put on a Nexys Video FPGA? The comparison uses single-thread C++ with the same contracts and error limits.
+How do fixed-point precision and parallelism affect pricing accuracy, latency and throughput for an American put on a Nexys Video FPGA? The primary comparison uses single-thread C++ with the same contracts and error limits. A second experiment asks whether [multiple engines on the KR260](architecture.md#kr260-throughput-model) could exceed the measured eight-core throughput on large batches. The Nexys Video remains the first hardware target.
 
 ## Design history
 

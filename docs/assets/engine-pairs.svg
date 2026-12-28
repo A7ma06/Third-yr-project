@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="836" viewBox="0 0 1200 836" role="img">
+<title>Proposed KR260 pricing system</title><desc>The laptop sends spot prices over UDP. The scheduler distributes requests to three pairs of 96-lane engines. Each pair shares a payoff generator and alternates memory banks. Output queues return prices and IDs to the laptop.</desc>
+<rect width="1200" height="836" fill="#0C111B"/>
+<text x="32" y="43" fill="#71E3CE" font-family="Consolas, monospace" font-size="21" font-weight="700" text-anchor="start">KR260   /   PROPOSED DESIGN</text>
+<text x="1168" y="43" fill="#B3C2D4" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400" text-anchor="end">6 engines    ·    576 lanes    ·    36 requests in flight</text>
+<polyline points="32,66 1168,66" fill="none" stroke="#344257" stroke-width="2" stroke-linejoin="round"/>
+<rect x="32" y="93" width="189" height="62" rx="8" fill="#141E2C" stroke="#344257" stroke-width="2"/>
+<text x="126" y="131" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">C++ host</text>
+<rect x="263" y="93" width="233" height="62" rx="8" fill="#141E2C" stroke="#344257" stroke-width="2"/>
+<text x="379" y="131" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">Ethernet + UDP</text>
+<rect x="538" y="93" width="279" height="62" rx="8" fill="#112B45" stroke="#36638B" stroke-width="2"/>
+<text x="677" y="131" fill="#85C6FF" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">Parser + input FIFO</text>
+<rect x="859" y="93" width="309" height="62" rx="8" fill="#141E2C" stroke="#344257" stroke-width="2"/>
+<text x="1013" y="131" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">Job scheduler</text>
+<polyline points="222,124 261,124" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="261,124 252,130 252,118" fill="#B3C2D4"/>
+<polyline points="497,124 536,124" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="536,124 527,130 527,118" fill="#B3C2D4"/>
+<polyline points="818,124 857,124" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="857,124 848,130 848,118" fill="#B3C2D4"/>
+<polyline points="1014,156 1014,193 218,193" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<rect x="32" y="234" width="372" height="402" rx="13" fill="#101823" stroke="#344257" stroke-width="2"/>
+<text x="51" y="269" fill="#B3C2D4" font-family="Consolas, monospace" font-size="19" font-weight="700" text-anchor="start">PAIR 01</text>
+<text x="382" y="269" fill="#B3C2D4" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" text-anchor="end">12 jobs</text>
+<polyline points="218,193 218,285" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="218,285 212,276 224,276" fill="#B3C2D4"/>
+<rect x="54" y="288" width="328" height="49" rx="8" fill="#351E26" stroke="#7F4145" stroke-width="2"/>
+<text x="218" y="319" fill="#FF9487" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Payoff generator</text>
+<polyline points="218,338 218,363" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="218,363 212,354 224,354" fill="#B3C2D4"/>
+<rect x="54" y="366" width="328" height="52" rx="8" fill="#112B45" stroke="#36638B" stroke-width="2"/>
+<text x="218" y="399" fill="#85C6FF" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Double-buffered payoffs</text>
+<polyline points="218,419 218,439 130,439 130,460" fill="none" stroke="#71E3CE" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="130,460 124,451 136,451" fill="#71E3CE"/>
+<rect x="54" y="463" width="152" height="84" rx="8" fill="#0C332D" stroke="#317567" stroke-width="2"/>
+<text x="130" y="496" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" text-anchor="middle">Engine 1</text>
+<text x="130" y="525" fill="#71E3CE" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle">96 lanes</text>
+<polyline points="130,548 130,571" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="130,571 124,562 136,562" fill="#B3C2D4"/>
+<rect x="54" y="574" width="152" height="43" rx="8" fill="#112B45" stroke="#36638B" stroke-width="2"/>
+<text x="130" y="602" fill="#85C6FF" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" text-anchor="middle">Result FIFO</text>
+<polyline points="130,618 130,658 218,658" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="218,419 218,439 306,439 306,460" fill="none" stroke="#71E3CE" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="306,460 300,451 312,451" fill="#71E3CE"/>
+<rect x="230" y="463" width="152" height="84" rx="8" fill="#0C332D" stroke="#317567" stroke-width="2"/>
+<text x="306" y="496" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" text-anchor="middle">Engine 2</text>
+<text x="306" y="525" fill="#71E3CE" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle">96 lanes</text>
+<polyline points="306,548 306,571" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="306,571 300,562 312,562" fill="#B3C2D4"/>
+<rect x="230" y="574" width="152" height="43" rx="8" fill="#112B45" stroke="#36638B" stroke-width="2"/>
+<text x="306" y="602" fill="#85C6FF" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" text-anchor="middle">Result FIFO</text>
+<polyline points="306,618 306,658 218,658" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="218" cy="658" r="4" fill="#B3C2D4"/>
+<polyline points="218,658 218,685" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<rect x="414" y="234" width="372" height="402" rx="13" fill="#101823" stroke="#344257" stroke-width="2"/>
+<text x="433" y="269" fill="#B3C2D4" font-family="Consolas, monospace" font-size="19" font-weight="700" text-anchor="start">PAIR 02</text>
+<text x="764" y="269" fill="#B3C2D4" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" text-anchor="end">12 jobs</text>
+<polyline points="600,193 600,285" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="600,285 594,276 606,276" fill="#B3C2D4"/>
+<circle cx="600" cy="193" r="4" fill="#B3C2D4"/>
+<rect x="436" y="288" width="328" height="49" rx="8" fill="#351E26" stroke="#7F4145" stroke-width="2"/>
+<text x="600" y="319" fill="#FF9487" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Payoff generator</text>
+<polyline points="600,338 600,363" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="600,363 594,354 606,354" fill="#B3C2D4"/>
+<rect x="436" y="366" width="328" height="52" rx="8" fill="#112B45" stroke="#36638B" stroke-width="2"/>
+<text x="600" y="399" fill="#85C6FF" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Double-buffered payoffs</text>
+<polyline points="600,419 600,439 512,439 512,460" fill="none" stroke="#71E3CE" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="512,460 506,451 518,451" fill="#71E3CE"/>
+<rect x="436" y="463" width="152" height="84" rx="8" fill="#0C332D" stroke="#317567" stroke-width="2"/>
+<text x="512" y="496" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" text-anchor="middle">Engine 3</text>
+<text x="512" y="525" fill="#71E3CE" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle">96 lanes</text>
+<polyline points="512,548 512,571" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="512,571 506,562 518,562" fill="#B3C2D4"/>
+<rect x="436" y="574" width="152" height="43" rx="8" fill="#112B45" stroke="#36638B" stroke-width="2"/>
+<text x="512" y="602" fill="#85C6FF" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" text-anchor="middle">Result FIFO</text>
+<polyline points="512,618 512,658 600,658" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="600,419 600,439 688,439 688,460" fill="none" stroke="#71E3CE" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="688,460 682,451 694,451" fill="#71E3CE"/>
+<rect x="612" y="463" width="152" height="84" rx="8" fill="#0C332D" stroke="#317567" stroke-width="2"/>
+<text x="688" y="496" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" text-anchor="middle">Engine 4</text>
+<text x="688" y="525" fill="#71E3CE" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle">96 lanes</text>
+<polyline points="688,548 688,571" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="688,571 682,562 694,562" fill="#B3C2D4"/>
+<rect x="612" y="574" width="152" height="43" rx="8" fill="#112B45" stroke="#36638B" stroke-width="2"/>
+<text x="688" y="602" fill="#85C6FF" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" text-anchor="middle">Result FIFO</text>
+<polyline points="688,618 688,658 600,658" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="600" cy="658" r="4" fill="#B3C2D4"/>
+<polyline points="600,658 600,685" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<rect x="796" y="234" width="372" height="402" rx="13" fill="#101823" stroke="#344257" stroke-width="2"/>
+<text x="815" y="269" fill="#B3C2D4" font-family="Consolas, monospace" font-size="19" font-weight="700" text-anchor="start">PAIR 03</text>
+<text x="1146" y="269" fill="#B3C2D4" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="400" text-anchor="end">12 jobs</text>
+<polyline points="982,193 982,285" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="982,285 976,276 988,276" fill="#B3C2D4"/>
+<circle cx="982" cy="193" r="4" fill="#B3C2D4"/>
+<rect x="818" y="288" width="328" height="49" rx="8" fill="#351E26" stroke="#7F4145" stroke-width="2"/>
+<text x="982" y="319" fill="#FF9487" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Payoff generator</text>
+<polyline points="982,338 982,363" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="982,363 976,354 988,354" fill="#B3C2D4"/>
+<rect x="818" y="366" width="328" height="52" rx="8" fill="#112B45" stroke="#36638B" stroke-width="2"/>
+<text x="982" y="399" fill="#85C6FF" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Double-buffered payoffs</text>
+<polyline points="982,419 982,439 894,439 894,460" fill="none" stroke="#71E3CE" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="894,460 888,451 900,451" fill="#71E3CE"/>
+<rect x="818" y="463" width="152" height="84" rx="8" fill="#0C332D" stroke="#317567" stroke-width="2"/>
+<text x="894" y="496" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" text-anchor="middle">Engine 5</text>
+<text x="894" y="525" fill="#71E3CE" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle">96 lanes</text>
+<polyline points="894,548 894,571" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="894,571 888,562 900,562" fill="#B3C2D4"/>
+<rect x="818" y="574" width="152" height="43" rx="8" fill="#112B45" stroke="#36638B" stroke-width="2"/>
+<text x="894" y="602" fill="#85C6FF" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" text-anchor="middle">Result FIFO</text>
+<polyline points="894,618 894,658 982,658" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="982,419 982,439 1070,439 1070,460" fill="none" stroke="#71E3CE" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="1070,460 1064,451 1076,451" fill="#71E3CE"/>
+<rect x="994" y="463" width="152" height="84" rx="8" fill="#0C332D" stroke="#317567" stroke-width="2"/>
+<text x="1070" y="496" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" text-anchor="middle">Engine 6</text>
+<text x="1070" y="525" fill="#71E3CE" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle">96 lanes</text>
+<polyline points="1070,548 1070,571" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="1070,571 1064,562 1076,562" fill="#B3C2D4"/>
+<rect x="994" y="574" width="152" height="43" rx="8" fill="#112B45" stroke="#36638B" stroke-width="2"/>
+<text x="1070" y="602" fill="#85C6FF" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" text-anchor="middle">Result FIFO</text>
+<polyline points="1070,618 1070,658 982,658" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="982" cy="658" r="4" fill="#B3C2D4"/>
+<polyline points="982,658 982,685" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="218,685 982,685" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="600,685 600,717" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="600,717 594,708 606,708" fill="#B3C2D4"/>
+<circle cx="600" cy="685" r="4" fill="#B3C2D4"/>
+<rect x="457" y="720" width="286" height="61" rx="8" fill="#141E2C" stroke="#344257" stroke-width="2"/>
+<text x="600" y="757" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">Round-robin arbiter</text>
+<rect x="249" y="720" width="170" height="61" rx="8" fill="#112B45" stroke="#36638B" stroke-width="2"/>
+<text x="334" y="757" fill="#85C6FF" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">TX FIFO</text>
+<rect x="32" y="720" width="180" height="61" rx="8" fill="#141E2C" stroke="#344257" stroke-width="2"/>
+<text x="122" y="757" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">UDP reply</text>
+<polyline points="456,751 421,751" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="421,751 430,745 430,757" fill="#B3C2D4"/>
+<polyline points="248,751 214,751" fill="none" stroke="#B3C2D4" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="214,751 223,745 223,757" fill="#B3C2D4"/>
+<polyline points="32,751 12,751 12,181 126,181 126,157" fill="none" stroke="#85C6FF" stroke-width="2" stroke-linejoin="round"/>
+<polygon points="126,157 132,166 120,166" fill="#85C6FF"/>
+<text x="773" y="746" fill="#F6F8FC" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" text-anchor="start">Results return to the host</text>
+<text x="773" y="775" fill="#B3C2D4" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="start">Each price carries its request ID.</text>
+</svg>
